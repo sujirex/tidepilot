@@ -214,8 +214,8 @@ export default function ComparePage() {
                 tickLine={false} axisLine={false} tickFormatter={v => `${v}m`} domain={[0, 'auto']} />
               <Tooltip
                 contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
-                formatter={(v: number, key: string) => [
-                  `${v.toFixed(2)} m`,
+                formatter={(v, key) => [
+                  `${Number(v ?? 0).toFixed(2)} m`,
                   key === 'a' ? portA.name : portB.name,
                 ]}
                 labelStyle={{ color: 'var(--text-muted)' }}

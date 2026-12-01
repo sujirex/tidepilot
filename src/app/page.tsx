@@ -359,8 +359,13 @@ export default function HomePage() {
             NHO Official · TPXO9 Global Model · Admiralty Tide Tables
           </p>
 
-          {/* AI feature badge */}
+          {/* Tide assistant badge: opens the Neer chat */}
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Open Neer tide assistant"
+            onClick={() => window.dispatchEvent(new Event('neer:open'))}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.dispatchEvent(new Event('neer:open')) } }}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -374,7 +379,7 @@ export default function HomePage() {
               backdropFilter: 'blur(8px)',
             }}
           >
-            <span style={{ fontSize: '1rem' }}>👑</span>
+            <span style={{ fontSize: '1rem' }}>🌊</span>
             <div>
               <span style={{
                 fontSize: '0.78rem',
@@ -382,14 +387,14 @@ export default function HomePage() {
                 color: 'var(--g1)',
                 letterSpacing: '0.03em',
               }}>
-                Ask REX — Free AI
+                Ask Neer — Tide assistant
               </span>
               <span style={{
                 fontSize: '0.72rem',
                 color: 'color-mix(in srgb, var(--ink) 55%, transparent)',
                 marginLeft: 8,
               }}>
-                "High tide at Kandla tomorrow?" · Tap 👑 below →
+                "High tide at Kandla tomorrow?" · Tap to ask →
               </span>
             </div>
           </div>

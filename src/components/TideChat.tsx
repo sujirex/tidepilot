@@ -69,7 +69,7 @@ function MessageBubble({ msg }: { msg: Message }) {
             marginBottom: 4,
             letterSpacing: '0.05em',
           }}>
-            👑 REX
+            🌊 Neer
           </div>
         )}
         {msg.text}
@@ -97,7 +97,7 @@ export default function TideChat() {
     {
       role: 'ai',
       text: [
-        'Hi! I\'m REX. 👑',
+        'Hi! I\'m Neer. 🌊',
         '',
         'Ask me anything about tides at Indian ports — in plain English.',
         '',
@@ -114,6 +114,13 @@ export default function TideChat() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, open])
+
+  // Home-page "Ask Neer" badge opens the chat via a window event
+  useEffect(() => {
+    const openChat = () => setOpen(true)
+    window.addEventListener('neer:open', openChat)
+    return () => window.removeEventListener('neer:open', openChat)
+  }, [])
 
   // Focus input when panel opens
   useEffect(() => {
@@ -177,7 +184,7 @@ export default function TideChat() {
               boxShadow: '0 2px 12px color-mix(in srgb, var(--g1) 40%, transparent)',
               letterSpacing: '0.02em',
             }}>
-              👑 Ask REX
+              🌊 Ask Neer
             </div>
             <div className="hidden sm:block" style={{
               fontSize: '0.65rem',
@@ -206,7 +213,7 @@ export default function TideChat() {
           )}
           <button
             onClick={() => setOpen(o => !o)}
-            aria-label={open ? 'Close AI chat' : 'Open AI chat'}
+            aria-label={open ? 'Close Neer chat' : 'Open Neer chat'}
             style={{
               width: 56,
               height: 56,
@@ -230,7 +237,7 @@ export default function TideChat() {
               e.currentTarget.style.boxShadow = '0 4px 20px color-mix(in srgb, var(--g1) 50%, transparent)'
             }}
           >
-            {open ? '✕' : '👑'}
+            {open ? '✕' : '🌊'}
           </button>
         </div>
       </div>
@@ -262,10 +269,10 @@ export default function TideChat() {
             gap: 10,
             flexShrink: 0,
           }}>
-            <div style={{ fontSize: '1.3rem' }}>👑</div>
+            <div style={{ fontSize: '1.3rem' }}>🌊</div>
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#fff' }}>
-                REX
+                Neer
               </div>
               <div style={{ fontSize: '0.7rem', color: 'color-mix(in srgb, var(--ink) 80%, transparent)' }}>
                 Natural language tide queries · Indian ports
@@ -294,7 +301,7 @@ export default function TideChat() {
                 fontSize: '0.78rem',
                 color: 'var(--text-muted)',
               }}>
-                <span style={{ animation: 'pulse 1s infinite' }}>👑</span>
+                <span style={{ animation: 'pulse 1s infinite' }}>🌊</span>
                 Calculating tides…
               </div>
             )}

@@ -128,7 +128,7 @@ export default function DailyPage() {
                 tickLine={false} axisLine={false} tickFormatter={v => v + 'm'} domain={[0, 'auto']} />
               <Tooltip
                 contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
-                formatter={(v: number) => [v.toFixed(2) + ' m', 'Height']}
+                formatter={(v) => [Number(v ?? 0).toFixed(2) + ' m', 'Height']}
                 labelStyle={{ color: 'var(--text-muted)' }} />
               <ReferenceLine y={Number(midH)} stroke="color-mix(in srgb, var(--g1) 22%, transparent)" strokeDasharray="4 4" />
               <Area type="monotone" dataKey="h" stroke="var(--g1)" strokeWidth={2.5}

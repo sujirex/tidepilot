@@ -284,9 +284,9 @@ function extractIntent(q: string): Intent {
 function phaseEmoji(phase: string): string {
   if (phase === 'Spring')      return '🌕 Spring tide'
   if (phase === 'Near Spring') return '🌔 Near Spring'
-  if (phase === 'Neap')        return '🌑 Neap tide'
+  if (phase === 'Neap')        return '🌓 Neap tide'
   if (phase === 'Near Neap')   return '🌒 Near Neap'
-  return '🌓 Intermediate'
+  return '🌗 Intermediate'
 }
 
 function directionArrow(points: {height:number}[], idx: number): string {
@@ -380,7 +380,8 @@ function buildHighTideResponse(port: Port, date: Date, hour: number | null): str
     return `No high tide data found for ${port.name} on ${toISTDate(date)}.`
   }
 
-  let targetHW = hws[0]
+  // No time asked: show the next HW still to come (fallback: first of the day)
+  let targetHW = hws.find(e => e.time.getTime() > Date.now()) ?? hws[0]
   if (hour !== null) {
     // Find HW closest to requested hour
     targetHW = hws.reduce((best, e) => {
@@ -416,7 +417,8 @@ function buildLowTideResponse(port: Port, date: Date, hour: number | null): stri
     return `No low tide data found for ${port.name} on ${toISTDate(date)}.`
   }
 
-  let targetLW = lws[0]
+  // No time asked: show the next LW still to come (fallback: first of the day)
+  let targetLW = lws.find(e => e.time.getTime() > Date.now()) ?? lws[0]
   if (hour !== null) {
     targetLW = lws.reduce((best, e) => {
       const eHour = new Date(e.time.getTime() + 5.5 * 3_600_000).getUTCHours()
