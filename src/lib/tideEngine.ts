@@ -180,17 +180,28 @@ export function tideHeight(
  * @param consts         Port harmonic constants
  * @param intervalMins   Sample interval in minutes (default 10)
  */
+/** IST is UTC+05:30 (no daylight saving). */
+const IST_OFFSET_MS = 5.5 * 3_600_000
+
 export function dailyTidePoints(
   date: Date,
   consts: PortConstituents,
   intervalMins = 10,
 ): TidePoint[] {
-  const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+  // `date` is the IST calendar day (as UTC midnight of that Y-M-D). The day runs
+  // 00:00-24:00 IST = 18:30 UTC (previous day) to 18:30 UTC. Before 01 Dec 2026
+  // this sampled the UTC day (05:30-05:30 IST), so tides between 00:00 and 05:30
+  // IST were shown under the previous date.
+  const istMidnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - IST_OFFSET_MS
+  const start = new Date(istMidnight)
+  // Equilibrium arguments (V0) assume a 00:00 UT reference, so keep the reference
+  // at UTC midnight of the window's first instant; t simply runs past 24 h.
+  const ref = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()))
   const steps  = Math.round((24 * 60) / intervalMins)
   const points: TidePoint[] = []
   for (let i = 0; i <= steps; i++) {
     const t = new Date(start.getTime() + i * intervalMins * 60_000)
-    points.push({ time: t, height: tideHeight(t, consts, start) })
+    points.push({ time: t, height: tideHeight(t, consts, ref) })
   }
   return points
 }
