@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Navbar />
           <main>{children}</main>
           <footer className="tp-footer">
-            <a className="tp-credit" href="https://sujikumar.com/" rel="author" title="Built by Suji Kumar C — Digital Maritime Engineer">
+            <a className="tp-credit" href="https://sujikumar.com/" target="_blank" rel="author noopener" title="Built by Suji Kumar C — Digital Maritime Engineer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/ss-emblem.svg" alt="" width={20} height={20} />
               <span>Built by <b>Suji Kumar C</b> · sujikumar.com</span>
