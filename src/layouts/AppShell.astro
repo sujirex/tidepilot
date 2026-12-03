@@ -1,0 +1,75 @@
+---
+import '../styles/tokens.css';
+import '../styles/app.css';
+
+interface Props { title: string; description: string; pageKey: string; wide?: boolean; jsonld?: string }
+const { title, description, pageKey, wide, jsonld } = Astro.props;
+const NAV = [
+  ['Tides', [['home', '/', 'Today'], ['stations', '/stations/', 'Stations by country'], ['map', '/map/', 'World map'], ['tables', '/tables/', 'Tide tables']]],
+  ['Planning', [['planner', '/planner/', 'Tidal windows & UKC'], ['compare', '/compare/', 'Compare stations'], ['currents', '/currents/', 'Tidal currents']]],
+  ['Learn', [['learn', '/learn/', 'How tides work'], ['guide', '/guide/', 'Data, methods & validation']]],
+] as const;
+const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : Astro.url.pathname + '/';
+const canonical = new URL(path, Astro.site).href;
+const fullTitle = pageKey === 'home' ? 'TidePilot — tide times, tables and tidal windows for 8,400 stations worldwide' : `${title} — TidePilot`;
+---
+<!doctype html>
+<html lang="en" data-page={pageKey}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="author" content="Suji Kumar C" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  {pageKey === 'not-found' ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TidePilot" />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="theme-color" content="#FBFBFD" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#07080D" media="(prefers-color-scheme: dark)" />
+  <script is:inline src="/js/theme-init.js"></script>
+  {jsonld && <script type="application/ld+json" set:html={jsonld} />}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="appbar">
+    <button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-expanded="false" data-menu>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a class="brand" href="/"><img src="/favicon.svg" alt="TidePilot" width="28" height="28" /><span>TidePilot</span><small>tides worldwide</small></a>
+    <span class="grow"></span>
+    <button class="ask" type="button" data-ask aria-label="Search or ask Neer" aria-haspopup="dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search or ask Neer</span><kbd>/</kbd></button>
+    <button class="icon-btn" type="button" aria-label="Toggle dark mode" data-theme-toggle>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z"/></svg>
+    </button>
+  </header>
+  <div class="shell">
+    <nav class="sidebar" aria-label="Pages">
+      {NAV.map(([group, items]) => (
+        <div class="nav-group">
+          <p class="nav-h">{group}</p>
+          {items.map(([key, href, label]) => (
+            <a class:list={["nav-link", { active: key === pageKey }]} href={href} aria-current={key === pageKey ? "page" : undefined} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noopener" : undefined}>{label}</a>
+          ))}
+        </div>
+      ))}
+      <p class="credit">Predictions from published harmonic constants. Not for navigation. Built by <a href="https://sujikumar.com/" target="_blank" rel="author noopener">Suji Kumar C</a></p>
+    </nav>
+    <div class="backdrop" data-menu-close></div>
+    <main id="main" class:list={['main', { wide }]}><slot /></main>
+  </div>
+  <div class="tip" role="tooltip" hidden></div>
+  <script>
+    import { initShell } from '../scripts/shell';
+    import { initAsk } from '../scripts/ask';
+    initShell(); initAsk();
+  </script>
+</body>
+</html>

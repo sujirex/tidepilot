@@ -1,0 +1,21 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import stats from '../../generated/stats.json';
+---
+<AppShell title="World tide map" description={`Interactive world map of ${stats.stations.toLocaleString('en-US')} tide and tidal-current stations, coloured by tide type (semidiurnal, mixed, diurnal) or tidal range.`} pageKey="map" wide>
+  <div class="ph"><div><h1>World tide map</h1><p>Every station in TidePilot. Colour shows the kind of tide — two a day, one a day, or mixed — or how big it gets. Drag to pan, scroll or pinch to zoom, click a dot for today's tides.</p></div></div>
+  <div class="mapw">
+    <div class="maph" data-map><p class="muted" style="padding:16px">Loading map…</p></div>
+    <aside class="card mapside">
+      <div class="seg-btns" role="group" aria-label="Colour by"><button type="button" class="btn sm" data-color="regime" aria-pressed="true">Tide type</button><button type="button" class="btn sm" data-color="range" aria-pressed="false">Range</button><button type="button" class="btn sm" data-color="kind" aria-pressed="false">Tide / current</button></div>
+      <div data-legend></div>
+      <div class="fgrid1"><label class="chk"><input type="checkbox" data-show="t" checked /> Tide stations</label><label class="chk"><input type="checkbox" data-show="c" /> Current stations</label></div>
+      <div class="toggles"><button type="button" class="btn sm" data-zoom="1.6" aria-label="Zoom in">＋</button><button type="button" class="btn sm" data-zoom="0.625" aria-label="Zoom out">－</button><button type="button" class="btn sm" data-reset>Whole world</button><button type="button" class="btn sm" data-open-ask>Find…</button></div>
+      <div data-info aria-live="polite"><p class="fine">Click a station on the map.</p></div>
+    </aside>
+  </div>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/map';
+  init();
+</script>

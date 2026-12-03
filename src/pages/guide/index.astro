@@ -1,0 +1,99 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { readFileSync } from 'node:fs';
+import stats from '../../generated/stats.json';
+import { recOf } from '../../lib/build-station';
+import { currentPredictor, slacks } from '../../lib/tide';
+import type { IndexRow } from '../../lib/tide';
+
+// validation against NOAA's official predictions, computed while this page is built
+const noaa = JSON.parse(readFileSync('tests/noaa-2026-12.json', 'utf8')) as Record<string, string>;
+const rows = JSON.parse(readFileSync('public/data/index.json', 'utf8')).rows as IndexRow[];
+const shard = new Map<string, any>();
+const bySrc = (id: string, k: 't' | 'c') => { for (const r of rows) { if (r[6] !== k) continue; if (!shard.has(r[10])) shard.set(r[10], JSON.parse(readFileSync(`public/data/s/${r[10]}.json`, 'utf8'))); if (shard.get(r[10])[r[0]].src.id === id) return r[0]; } return null; };
+const V = Object.entries(noaa).map(([id, s]) => {
+  const { rec, p } = recOf(bySrc(id, 't')!);
+  const ex = p.extremes(new Date('2026-12-04T00:00Z'), new Date('2026-12-11T00:00Z'));
+  const want = s.split(';').map((x) => { const [t, v] = x.split('|'); return { t: Date.parse(t.replace(' ', 'T') + 'Z'), v: +v }; });
+  const dt = want.map((w, i) => (ex[i].time.getTime() - w.t) / 60e3), dh = want.map((w, i) => ex[i].level - w.v);
+  const rms = (a: number[]) => Math.sqrt(a.reduce((q, x) => q + x * x, 0) / a.length);
+  return { name: rec.n, id, type: rec.ty === 'r' ? 'reference' : 'subordinate', n: want.length, rt: rms(dt), mt: Math.max(...dt.map(Math.abs)), rh: rms(dh), mh: Math.max(...dh.map(Math.abs)) };
+});
+const noaaC = JSON.parse(readFileSync('tests/noaa-currents-2026-12.json', 'utf8')) as Record<string, string>;
+const VC = Object.entries(noaaC).map(([id, s]) => {
+  const { rec, ref } = recOf(bySrc(id, 'c')!), p = currentPredictor(rec, ref), a = new Date('2026-12-04T00:00Z'), b = new Date('2026-12-06T00:00Z'), ex = p.extremes(a, b), sl = slacks(p, a, b);
+  const ds: number[] = [], dv: number[] = [];
+  for (const x of s.split(';')) { const [t, v, ty] = x.split('|'), T = Date.parse(t.replace(' ', 'T') + 'Z'); if (ty === 'slack') ds.push((sl.reduce((q, z) => (Math.abs(z.time.getTime() - T) < Math.abs(q.time.getTime() - T) ? z : q)).time.getTime() - T) / 60e3); else dv.push(ex.filter((e) => e.high === (ty === 'flood')).reduce((q, z) => (Math.abs(z.time.getTime() - T) < Math.abs(q.time.getTime() - T) ? z : q)).level - +v); }
+  const rms = (a: number[]) => Math.sqrt(a.reduce((q, x) => q + x * x, 0) / a.length);
+  return { name: rec.n, id, rs: rms(ds), rv: rms(dv), mv: Math.max(...dv.map(Math.abs)) };
+});
+// sources
+const src = new Map<string, number>();
+for (const sh of new Set(rows.map((r) => r[10]))) { const j = JSON.parse(readFileSync(`public/data/s/${sh}.json`, 'utf8')); for (const k in j) { const n = j[k].src.n ?? 'Other'; src.set(n, (src.get(n) ?? 0) + 1); } }
+const S = [...src.entries()].sort((a, b) => b[1] - a[1]);
+const legacy = JSON.parse(readFileSync('src/data/legacy-india.json', 'utf8'));
+---
+<AppShell title="Data, methods & validation" description="Where TidePilot's tide data comes from, how predictions are calculated, and how they compare with NOAA's official predictions." pageKey="guide">
+  <div class="ph"><div><h1>Data, methods & validation</h1><p>What TidePilot calculates, from which data, and how close it gets to official predictions.</p></div></div>
+  <div class="card prose" style="max-width:none">
+    <h2>The data</h2>
+    <p>{stats.stations.toLocaleString('en-US')} stations ({stats.tide.toLocaleString('en-US')} tide, {stats.current.toLocaleString('en-US')} tidal current) in {stats.countries} countries come from the <a href="https://github.com/openwatersio/tide-database" target="_blank" rel="noopener">Neaps tide database ↗</a> (version {stats.dbVersion}), which collects published harmonic constants, checks them, and records each station's source and licence. Only stations whose licence allows any use are included: public domain, MIT and CC BY 4.0. Stations under CC BY-NC are left out.</p>
+    <table><thead><tr><th>Source</th><th>Stations</th></tr></thead><tbody>{S.map(([n, c]) => <tr><td>{n}</td><td>{c.toLocaleString('en-US')}</td></tr>)}</tbody></table>
+    <p>Every station page shows its source, the years its constants were fitted to, a quality score and the attribution its licence requires.</p>
+
+    <h2 id="legacy">Estimated Indian ports</h2>
+    <p>The published database has four Indian stations: Cochin, Visakhapatnam, Port Blair and Minicoy (TICON-4). Nine more ports from TidePilot v1 are kept and marked <b>estimated — unverified</b>: {legacy.ports.map((p: any) => p.name).join(', ')}.</p>
+    <p>{legacy.note} Where v1 and the published data overlap, they disagree:</p>
+    <ul>
+      <li>Kochi M2: 0.35 m in v1 against 0.20 m published.</li>
+      <li>Port Blair M2: 0.52 m against 0.27 m.</li>
+      <li>Visakhapatnam: roughly matches.</li>
+    </ul>
+    <p>Treat the estimated ports as indicative only. For Indian ports, the National Hydrographic Office's Indian Tide Tables are the authority.</p>
+
+    <h2>How a prediction is made</h2>
+    <p>The water level is a sum of cosine waves, one per constituent:</p>
+    <div class="formula">h(t) = Z₀ + Σ fᵢ·Hᵢ·cos(ωᵢ·t + (V₀+u)ᵢ − gᵢ)</div>
+    <ul>
+      <li><b>Hᵢ, gᵢ</b> — the station's published amplitude and phase lag.</li>
+      <li><b>ωᵢ</b> — the constituent's speed.</li>
+      <li><b>V₀ + u</b> — the astronomical argument at the time.</li>
+      <li><b>f</b> — the nodal factor (18.6-year cycle).</li>
+    </ul>
+    <p>The astronomical arguments and nodal corrections come from <a href="https://github.com/openwatersio/neaps" target="_blank" rel="noopener">@neaps/tide-predictor ↗</a> (MIT). It uses Schureman's formulas for NOAA stations, as NOAA does, and the IHO set for the rest.</p>
+    <ul>
+      <li><b>High and low waters</b> are found as turning points of that sum, to under a second.</li>
+      <li><b>Subordinate stations</b> take their reference station's times and heights with the published offsets. The curve between them is a half-cosine.</li>
+      <li><b>Currents</b> are the same sum for speed along the main axis, plus mean flow: positive is flood. Subordinate current stations use NOAA's speed ratios and time offsets.</li>
+    </ul>
+    <p>Times are shown in the station's own time zone (IANA), in your device's zone or in UTC, including daylight-saving changes.</p>
+    <p><b>Sun and Moon:</b> sunrise, sunset, moonrise, moonset and phases come from SunCalc. Spring and neap are read from the 30-day range of the predictions themselves.</p>
+
+    <h2>Validation against NOAA</h2>
+    <p>NOAA's own predictions for 4–10 December 2026, taken from its CO-OPS service and compared while this page was built:</p>
+    <table><thead><tr><th>Station</th><th>Type</th><th>HW/LW</th><th>Time RMS</th><th>Time max</th><th>Height RMS</th><th>Height max</th></tr></thead><tbody>
+      {V.map((v) => <tr><td>{v.name} ({v.id})</td><td>{v.type}</td><td>{v.n}</td><td>{v.rt.toFixed(1)} min</td><td>{v.mt.toFixed(1)} min</td><td>{(v.rh * 100).toFixed(1)} cm</td><td>{(v.mh * 100).toFixed(1)} cm</td></tr>)}
+    </tbody></table>
+    <table><thead><tr><th>Current station</th><th>Slack time RMS</th><th>Max-speed RMS</th><th>Max-speed worst</th></tr></thead><tbody>
+      {VC.map((v) => <tr><td>{v.name} ({v.id})</td><td>{v.rs.toFixed(1)} min</td><td>{v.rv.toFixed(2)} kn</td><td>{v.mv.toFixed(2)} kn</td></tr>)}
+    </tbody></table>
+    <p>These checks run as automated tests on every build. Part of the remaining difference is where a flat-topped high or low is placed: near the turning point the level changes by only millimetres over several minutes. Outside the USA there is no free official series to compare against, so accuracy rests on the quality of each station's constants. Their epoch and quality score are shown on each station page.</p>
+
+    <h2>Limits</h2>
+    <ul><li>Astronomical tide only. Weather, surge, river flow and seiches are not included; they often change the level by tenths of a metre and in storms by metres.</li>
+      <li>Constants are fitted to a past epoch; mean sea level has risen since at many places.</li>
+      <li>Tidal windows include an estimate of squat (Barrass) — use ship data and port rules for real moves.</li>
+      <li>Not for navigation. Use official tide tables and local notices.</li></ul>
+
+    <h2>References</h2>
+    <ul>
+      <li>Hart-Davis, M., Dettmering, D., Seitz, F. (2025). TICON-4: TIdal CONstants based on GESLA-4 sea-level records. SEANOE, doi:10.17882/109129.</li>
+      <li>NOAA CO-OPS harmonic constituents and predictions, tidesandcurrents.noaa.gov.</li>
+      <li>Schureman, P. (1958). <i>Manual of Harmonic Analysis and Prediction of Tides.</i> US Coast and Geodetic Survey SP 98.</li>
+      <li>Pugh, D. &amp; Woodworth, P. (2014). <i>Sea-Level Science.</i> Cambridge University Press.</li>
+      <li>IHO (2023). <i>Tidal and Water Level Working Group</i> constituent list.</li>
+      <li>Barrass, C.B. (2004). <i>Ship Squat and Interaction.</i> Witherby.</li>
+      <li>Natural Earth (public domain) land polygons via world-atlas; GeoNames, OpenStreetMap and Marine Regions place data as credited in the database.</li>
+    </ul>
+  </div>
+</AppShell>

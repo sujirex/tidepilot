@@ -1,0 +1,14 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { continents } from '../../lib/catalog';
+const C = continents();
+const total = C.reduce((s, c) => s + c.countries.reduce((t, k) => t + k.list.length, 0), 0);
+---
+<AppShell title="Tide stations by country" description={`Browse ${total.toLocaleString('en-US')} tide and tidal-current stations by continent and country.`} pageKey="stations" wide>
+  <div class="ph"><div><h1>Stations by country</h1><p>{total.toLocaleString('en-US')} stations in {C.reduce((s, c) => s + c.countries.length, 0)} countries. Pick a country, use the <a href="/map/">world map</a>, or press <kbd>/</kbd> to search by name.</p></div><div class="acts"><button type="button" class="btn primary" data-open-ask>Search stations</button></div></div>
+  <nav class="jump" aria-label="Continents">{C.map((c) => <a href={`#${c.id}`}>{c.continent}</a>)}</nav>
+  {C.map((c) => (
+    <section class="card" id={c.id}><h2>{c.continent} <small>{c.countries.reduce((t, k) => t + k.list.length, 0).toLocaleString('en-US')} stations</small></h2>
+      <ul class="ctry">{c.countries.map((k) => { const t = k.list.filter((r) => r[6] === 't').length, cu = k.list.length - t, u = k.list.some((r) => r[11]); return <li><a href={`/stations/${(k.cc || 'xx').toLowerCase()}/`}><b>{k.name}</b><span>{t} tide{cu ? ` · ${cu} current` : ''}{u ? ' · incl. estimated' : ''}</span></a></li>; })}</ul>
+    </section>))}
+</AppShell>

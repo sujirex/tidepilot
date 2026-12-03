@@ -1,0 +1,52 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { recOf } from '../../lib/build-station';
+import { tideChart } from '../../lib/draw/tidechart';
+import { sunEarthMoon, datumLadder } from '../../lib/draw/diagrams';
+import { regimeOf } from '../../lib/tide';
+const start = new Date('2026-12-04T00:00Z'), end = new Date('2026-12-07T00:00Z');
+const ex = [['avonmouth-gb', 'Avonmouth, UK — semidiurnal, one of the largest ranges in the world'], ['san-francisco-golden-gate-ca', 'San Francisco, USA — mixed: two tides a day of unequal size'], ['hon-dau-vn', 'Hon Dau, Vietnam — diurnal: one high and one low a day']].map(([s, cap]) => {
+  const { rec, p } = recOf(s), utc = (t: number) => new Date(t).toISOString().slice(11, 16), day = (t: number) => new Date(t).toUTCString().slice(0, 11);
+  return { rec, cap, svg: tideChart([{ pts: p.series(start, end, 15) }], p.extremes(start, end), { W: 520, H: 260, label: cap, tz: 'UTC', units: 'm', fmtTime: utc, fmtDay: day, fmtH: (v) => v.toFixed(1), dayTicks: [0, 1, 2, 3].map((d) => start.getTime() + d * 86400e3), hourTicks: [], compact: true }) };
+});
+const sf = recOf('san-francisco-golden-gate-ca').rec;
+---
+<AppShell title="How tides work" description="How tides work, interactively: the Moon and Sun, spring and neap tides, tide types around the world, harmonic constituents, the 18.6-year nodal cycle and the rule of twelfths, with real data." pageKey="learn" wide>
+  <div class="ph"><div><h1>How tides work</h1><p>From the pull of the Moon to the numbers in a tide table — with real stations, not textbook sketches.</p></div></div>
+  <section class="grid g2">
+    <div class="card"><h2>1 · The Moon and the Sun</h2>
+      <p>The Moon's gravity pulls the near side of the ocean towards it and the far side less than the Earth itself, so the sea stands in two bulges. As the Earth turns under them, most coasts pass through two high and two low waters every lunar day of 24 h 50 min. The Sun does the same at a little under half the strength.</p>
+      <Fragment set:html={sunEarthMoon(0.02)} /><Fragment set:html={sunEarthMoon(0.26)} />
+      <p><b>Spring tides</b> come when Sun and Moon line up (new and full moon): their bulges add and the range is largest. <b>Neap tides</b> come at the quarters, when the bulges partly cancel.</p></div>
+    <div class="card"><h2>2 · Why every port is different</h2>
+      <p>The ocean cannot keep up with the bulges. Basins, shelves and coastlines turn the forcing into waves that circle amphidromic points, resonate in bays and steepen in estuaries. The result: the Bristol Channel has a 12 m spring range, parts of the Mediterranean almost none, and the Gulf of Tonkin gets a single tide a day.</p>
+      <p>That is why predictions are made from each station's own measured record, not from the astronomy alone.</p>
+      <ul class="crit">{ex.map((e) => <li class="pass"><span class="ic" aria-hidden="true">{regimeOf(e.rec.F).key === 'sd' ? 2 : regimeOf(e.rec.F).key === 'd' ? 1 : 'M'}</span><span>{e.rec.n}<small>{regimeOf(e.rec.F).label} · F = {e.rec.F.toFixed(2)}</small></span><b><a href={`/station/${e.rec.s}/`}>open</a></b></li>)}</ul>
+    </div>
+  </section>
+  <section class="card"><h2>3 · Three kinds of tide <small>4–6 December 2026, UTC</small></h2>
+    <div class="grid g3">{ex.map((e) => <figure class="fig"><Fragment set:html={e.svg} /><figcaption>{e.cap}</figcaption></figure>)}</div>
+    <p class="fine">The type follows from the form factor F = (K1 + O1) ÷ (M2 + S2): below 0.25 semidiurnal, 0.25–1.5 mixed mainly semidiurnal, 1.5–3 mixed mainly diurnal, above 3 diurnal. The <a href="/map/">world map</a> colours every station by it.</p>
+  </section>
+  <section class="card"><h2>4 · Build a tide from its constituents <small>interactive</small></h2>
+    <p>A tide gauge record is analysed into sine waves at known astronomical speeds — the harmonic constituents. Each has an amplitude and a phase for that place. Adding them back up predicts the tide for any date. Switch constituents on and off and watch the sum (thick line) approach the full prediction (dashed).</p>
+    <div data-synth><p class="muted">Loading…</p></div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>5 · The 18.6-year nodal cycle</h2><p>The Moon's orbit is tilted 5° to the Sun's path and that tilt swings round every 18.61 years. It strengthens the diurnal constituents and slightly weakens M2, then the other way round. Predictions correct for it with the nodal factors f and u.</p><div data-nodal></div></div>
+    <div class="card"><h2>6 · Rule of twelfths vs the real tide</h2><p>Sailors estimate the rise from low to high water as 1, 2, 3, 3, 2, 1 twelfths of the range in six equal parts. Here is the real next rise at your station against the rule.</p><div data-twelfths></div></div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>7 · Datums: what "height" means</h2><p>Tide heights are measured from a chart datum — usually the lowest astronomical tide (LAT) or, in the USA, mean lower low water (MLLW) — so the depth on a chart plus the tide height is the water you have. The ladder for San Francisco:</p><Fragment set:html={datumLadder(sf.d, sf.cd, (v) => `${v.toFixed(2)} m`)} /></div>
+    <div class="card"><h2>8 · What a prediction leaves out</h2><ul class="list">
+      <li><span><b>Weather.</b> A 10 hPa drop in pressure raises the sea about 10 cm (inverse barometer). Onshore gales pile water up; storm surge can add metres.</span></li>
+      <li><span><b>River flow.</b> Floods raise levels and delay or cancel low water far up estuaries.</span></li>
+      <li><span><b>Seiches and waves.</b> Harbour oscillations and swell move the surface in minutes, not hours.</span></li>
+      <li><span><b>Sea-level change and land motion.</b> Constants are fitted to a past epoch; mean sea level has moved since.</span></li>
+      <li><span><b>Shallow, sparse data.</b> Stations with short records or few constituents are less accurate — see each station's source and quality score.</span></li></ul></div>
+  </section>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/learn';
+  init();
+</script>

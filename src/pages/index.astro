@@ -1,0 +1,35 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import stats from '../generated/stats.json';
+const n = (v: number) => v.toLocaleString('en-US');
+---
+<AppShell title="TidePilot" description={`Tide times, tide charts and tables for ${n(stats.stations)} stations in ${stats.countries} countries, from published harmonic constants — plus tidal windows, under-keel clearance and tidal currents.`} pageKey="home" wide>
+  <section class="hero">
+    <div><p class="kick">Tides worldwide · {n(stats.tide)} tide stations · {n(stats.current)} current stations · {stats.countries} countries</p>
+      <h1 data-title>Tides</h1>
+      <div class="hero-acts"><button type="button" class="btn primary" data-open-ask>Find a station or ask Neer</button><button type="button" class="btn" data-near>📍 Near me</button><a class="btn" href="/map/">World map</a></div>
+      <div data-chips></div><div data-nearlist></div></div>
+  </section>
+  <div id="app" aria-live="polite"><p class="muted">Calculating tides…</p></div>
+  <section class="card show">
+    <h2>One planet, {n(stats.stations)} stations</h2>
+    <div class="grid g4">
+      <div class="kpi"><span>Tide stations</span><strong>{n(stats.tide)}</strong><small>high and low water, curves, tables</small></div>
+      <div class="kpi"><span>Current stations</span><strong>{n(stats.current)}</strong><small>flood, ebb and slack water</small></div>
+      <div class="kpi"><span>Countries</span><strong>{stats.countries}</strong><small>every continent with a coast</small></div>
+      <div class="kpi"><span>Accuracy vs NOAA</span><strong>±3 min</strong><small>typical high/low time; heights ±2 cm</small></div>
+    </div>
+    <div class="feat">
+      <a href="/map/"><b>World map</b><span>Every station coloured by tide type or range — semidiurnal, mixed, diurnal.</span></a>
+      <a href="/tables/"><b>Tide tables</b><span>Month and year tables in the classic layout, ready to print or save as PDF.</span></a>
+      <a href="/planner/"><b>Tidal windows & UKC</b><span>When is there enough water to sail, dock or launch — or enough air under a bridge.</span></a>
+      <a href="/compare/"><b>Compare stations</b><span>Up to four places on one time axis.</span></a>
+      <a href="/currents/"><b>Tidal currents</b><span>Max flood, max ebb and slack water with directions.</span></a>
+      <a href="/learn/"><b>How tides work</b><span>Build a tide from its constituents, interactively.</span></a>
+    </div>
+  </section>
+</AppShell>
+<script>
+  import { init } from '../scripts/pages/home';
+  init();
+</script>

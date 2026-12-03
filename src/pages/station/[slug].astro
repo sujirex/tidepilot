@@ -1,0 +1,82 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { readFileSync } from 'node:fs';
+import type { Rec, IndexRow } from '../../lib/tide';
+import { regimeOf } from '../../lib/tide';
+import { regimeScale, datumName } from '../../lib/draw/diagrams';
+
+export function getStaticPaths() {
+  const pages = JSON.parse(readFileSync('src/generated/stations.json', 'utf8')) as { slug: string; shard: string }[];
+  const rows = (JSON.parse(readFileSync('public/data/index.json', 'utf8')).rows as IndexRow[]);
+  const cache = new Map<string, Record<string, Rec>>();
+  const shard = (s: string) => { if (!cache.has(s)) cache.set(s, JSON.parse(readFileSync(`public/data/s/${s}.json`, 'utf8'))); return cache.get(s)!; };
+  const shardOfSlug = new Map(rows.map((r) => [r[0], r[10]]));
+  const tideRows = rows.filter((r) => r[6] === 't');
+  const R = 6371, rad = Math.PI / 180;
+  return pages.map(({ slug, shard: sh }) => {
+    const rec = shard(sh)[slug];
+    const ref = rec.ty === 's' && rec.ref ? shard(shardOfSlug.get(rec.ref)!)[rec.ref] : rec;
+    const near = tideRows.filter((r) => r[0] !== slug).map((r) => {
+      const a = Math.sin(((r[2] - rec.la) * rad) / 2) ** 2 + Math.cos(rec.la * rad) * Math.cos(r[2] * rad) * Math.sin(((r[3] - rec.lo) * rad) / 2) ** 2;
+      return [2 * R * Math.asin(Math.sqrt(a)), r] as [number, IndexRow];
+    }).sort((a, b) => a[0] - b[0]).slice(0, 8);
+    return { params: { slug }, props: { rec, ref, shard: sh, near } };
+  });
+}
+const { rec, ref, shard, near } = Astro.props as { rec: Rec; ref: Rec; shard: string; near: [number, IndexRow][] };
+const cn = new Intl.DisplayNames(['en'], { type: 'region' });
+const country = rec.co ?? (rec.cc ? cn.of(rec.cc) : '');
+const where = [rec.rg, country].filter(Boolean).join(', ');
+const hc = ref.hc ?? [];
+const reg = regimeOf(rec.F);
+const cdv = rec.cd && rec.d[rec.cd] != null ? rec.d[rec.cd] : 0;
+const datumRows = Object.entries(rec.ty === 's' ? ref.d : rec.d).filter(([k]) => !['STND', 'NAVD88', 'HWI', 'LWI', 'GT', 'MN', 'DHQ', 'DLQ'].includes(k)).sort((a, b) => b[1] - a[1]);
+const top = [...hc].sort((a, b) => b[1] - a[1]);
+const sum4 = ['M2', 'S2', 'K1', 'O1'].map((n) => hc.find((c) => c[0] === n)?.[1] ?? 0);
+const title = `${rec.n} tide times`;
+const desc = `Tide times, high and low water, tide chart and tables for ${rec.n}${where ? `, ${where}` : ''}. ${reg.label} tides, from published harmonic constants (${rec.src.n ?? 'source'}).`;
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Place', name: `${rec.n} tide station`, geo: { '@type': 'GeoCoordinates', latitude: rec.la, longitude: rec.lo }, address: { '@type': 'PostalAddress', addressRegion: rec.rg ?? undefined, addressCountry: rec.cc ?? undefined } });
+---
+<AppShell title={title} description={desc} pageKey="station" wide jsonld={ld}>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/stations/">Stations</a> › {rec.ct && <><a href={`/stations/#${rec.ct?.toLowerCase().replace(/\s+/g, '-')}`}>{rec.ct}</a> › </>}<a href={`/stations/${(rec.cc ?? 'xx').toLowerCase()}/`}>{country}</a>{rec.rg && <> › <span>{rec.rg}</span></>}</nav>
+  <div class="ph"><div><h1>{rec.n} <span class="h1s">tide times</span></h1>
+    <p>{where} · {rec.la.toFixed(4)}°, {rec.lo.toFixed(4)}° · {reg.label.toLowerCase()} · heights above {rec.ty === 's' ? ref.cd : rec.cd ?? 'chart datum'}{rec.ty === 's' && <> · subordinate to <a href={`/station/${ref.s}/`}>{ref.n}</a></>}</p></div>
+    <div class="acts"><button type="button" class="btn" data-fav aria-pressed="false">☆ Favourite</button><button type="button" class="btn" data-mine>Set as my station</button></div></div>
+  {rec.unv && <div class="alerts" role="note"><p class="banner warn"><b>Estimated constants — unverified.</b> {rec.disc}</p></div>}
+  {rec.disc && !rec.unv && <p class="banner">{rec.disc}</p>}
+  <div id="app" data-slug={rec.s} data-shard={shard} aria-live="polite"><p class="muted">Calculating tides…</p></div>
+
+  <section class="grid g2 static">
+    <div class="card"><h2>Tidal datums <small>above {rec.ty === 's' ? ref.cd : rec.cd ?? 'chart datum'}{rec.ty === 's' ? ` at ${ref.n}` : ''}</small></h2>
+      <div data-ladder></div>
+      {datumRows.length > 0 && <div class="tw"><table class="t"><thead><tr><th>Datum</th><th class="n">Height (m)</th><th>Meaning</th></tr></thead><tbody>{datumRows.map(([k, v]) => <tr><td class="mono">{k}</td><td class="n">{(v - (rec.ty === 's' ? (ref.cd && ref.d[ref.cd] != null ? ref.d[ref.cd] : 0) : cdv)).toFixed(3)}</td><td class="muted">{datumName(k)}</td></tr>)}</tbody></table></div>}
+    </div>
+    <div class="card"><h2>Tidal regime</h2>
+      <Fragment set:html={regimeScale(rec.F)} />
+      <p><b>{reg.label}</b> — {reg.note}. Form factor F = (K1 + O1) ÷ (M2 + S2) = ({sum4[2].toFixed(3)} + {sum4[3].toFixed(3)}) ÷ ({sum4[0].toFixed(3)} + {sum4[1].toFixed(3)}) = <b>{rec.F.toFixed(2)}</b>.</p>
+      <div data-phasors></div>
+      <p class="fine">Each arm is one constituent: its length is the amplitude, its direction the Greenwich phase lag g. Arms pointing the same way peak together.</p>
+    </div>
+  </section>
+  {hc.length > 0 && <section class="card"><h2>Harmonic constituents <small>{hc.length} published{rec.ty === 's' ? ` for ${ref.n}` : ''}</small></h2>
+    <div data-spectrum></div>
+    <details><summary>Table of all {hc.length} constituents</summary><div class="tw"><table class="t"><thead><tr><th>Constituent</th><th class="n">Amplitude (m)</th><th class="n">Phase g (°)</th></tr></thead><tbody>{top.map((c) => <tr><td class="mono">{c[0]}</td><td class="n">{c[1].toFixed(4)}</td><td class="n">{c[2].toFixed(2)}</td></tr>)}</tbody></table></div></details>
+  </section>}
+  <section class="grid g2 static">
+    <div class="card"><h2>Source</h2><div class="calc">
+      <div class="r"><span>Data</span><b>{rec.src.u ? <a href={rec.src.u} target="_blank" rel="noopener">{rec.src.n} ↗</a> : rec.src.n}</b></div>
+      {rec.src.id && <div class="r"><span>Source id</span><b class="mono">{rec.src.id}</b></div>}
+      <div class="r"><span>Station type</span><b>{rec.ty === 'r' ? 'Reference (own harmonic constants)' : `Subordinate — time and height offsets from ${ref.n}`}</b></div>
+      {rec.ty === 's' && rec.off && <div class="r"><span>Offsets</span><b>HW {rec.off.time.high > 0 ? '+' : ''}{rec.off.time.high} min, LW {rec.off.time.low > 0 ? '+' : ''}{rec.off.time.low} min; heights {rec.off.height.type === 'ratio' ? `× ${rec.off.height.high} / × ${rec.off.height.low}` : `${rec.off.height.high} / ${rec.off.height.low} m`}</b></div>}
+      {rec.ep && <div class="r"><span>Analysis epoch</span><b>{rec.ep.start?.slice(0, 4)}–{rec.ep.end?.slice(0, 4)}</b></div>}
+      {rec.q != null && <div class="r"><span>Quality score</span><b>{rec.q} / 100</b></div>}
+      <div class="r"><span>Time zone</span><b>{rec.tz}</b></div>
+      <div class="r"><span>Licence</span><b>{rec.lic.u ? <a href={rec.lic.u} target="_blank" rel="noopener">{rec.lic.t} ↗</a> : rec.lic.t}</b></div></div>
+      <p class="fine attr">{rec.at}</p></div>
+    <div class="card"><h2>Nearby stations</h2><ul class="near">{near.map(([d, r]) => <li><a href={`/station/${r[0]}/`}>{r[1]}</a><span class="muted">{d < 10 ? d.toFixed(1) : Math.round(d)} km · {r[5]}</span></li>)}</ul></div>
+  </section>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/station';
+  init();
+</script>

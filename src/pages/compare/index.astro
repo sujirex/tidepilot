@@ -1,0 +1,15 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Compare stations" description="Compare the tide at up to four stations on one time axis: timing differences, ranges and regimes." pageKey="compare" wide>
+  <div class="ph"><div><h1>Compare stations</h1><p>Up to four stations on one time axis — see how the tide travels along a coast, or how a river port lags its entrance.</p></div></div>
+  <form class="card" data-form novalidate><div class="cmpp" data-picks></div>
+    <div class="tbar"><div class="seg-btns" role="group" aria-label="Days">{[1, 2, 3, 7].map((d) => <button type="button" class="btn sm" data-days={d} aria-pressed={d === 2 ? 'true' : 'false'}>{d} day{d > 1 ? 's' : ''}</button>)}</div>
+      <label class="chk"><input type="checkbox" name="rel" /> Heights relative to each station's mean sea level</label>
+      <label class="sel"><span>Times in</span> <select name="zone"><option value="device">My time</option><option value="utc">UTC</option></select></label></div></form>
+  <div id="app" aria-live="polite"></div>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/compare';
+  init();
+</script>

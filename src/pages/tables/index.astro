@@ -1,0 +1,14 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Tide tables" description="Printable monthly and yearly tide tables for any of 8,400 stations worldwide: high and low water times and heights, moon phases, sunrise and sunset." pageKey="tables" wide>
+  <div class="ph noprint"><div><h1>Tide tables</h1><p>The classic tide-table layout for any station, a month or a whole year at a time. Print it or save as PDF from the print dialog.</p></div><div class="acts"><button type="button" class="btn" data-print>Print / PDF</button><button type="button" class="btn" data-csv>CSV</button></div></div>
+  <form class="card noprint tform" data-form novalidate><div class="tf"><div data-pick></div>
+    <label><span>Year</span><select name="y" data-y></select></label><label><span>Month</span><select name="m" data-m></select></label>
+    <div class="seg-btns" role="group" aria-label="Layout"><button type="button" class="btn sm" data-mode="month" aria-pressed="true">Month</button><button type="button" class="btn sm" data-mode="year" aria-pressed="false">Year</button></div></div></form>
+  <div id="app" aria-live="polite"></div>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/tables';
+  init();
+</script>

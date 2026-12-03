@@ -1,0 +1,635 @@
+{
+ "note": "Constants carried over from TidePilot v1 (2025–26). Source of the values is not documented; they are estimates, not the result of a published harmonic analysis. Kept, clearly marked, until published constants are available.",
+ "ports": [
+  {
+   "id": "dahej",
+   "name": "Dahej",
+   "fullName": "Dahej Port — Bharuch, Gulf of Khambhat",
+   "state": "Gujarat",
+   "lat": 21.7106,
+   "lon": 72.5273,
+   "mhws": 8.5,
+   "mlws": 0.9,
+   "note": "Dahej, Bharuch — where the Narmada river meets the Gulf of Khambhat. Extreme tidal range 7–9 m spring. NHO secondary port from Bhavnagar (HW −25 min, height factor 0.92).",
+   "referencePort": "bhavnagar",
+   "Z0": 4.75,
+   "hc": [
+    [
+     "M2",
+     2.71,
+     265
+    ],
+    [
+     "S2",
+     0.78,
+     300
+    ],
+    [
+     "N2",
+     0.53,
+     243
+    ],
+    [
+     "K2",
+     0.22,
+     300
+    ],
+    [
+     "K1",
+     0.26,
+     216
+    ],
+    [
+     "O1",
+     0.18,
+     196
+    ],
+    [
+     "P1",
+     0.08,
+     214
+    ],
+    [
+     "Q1",
+     0.04,
+     176
+    ],
+    [
+     "M4",
+     0.4,
+     72
+    ],
+    [
+     "MS4",
+     0.18,
+     105
+    ],
+    [
+     "SA",
+     0.15,
+     178
+    ]
+   ]
+  },
+  {
+   "id": "bhavnagar",
+   "name": "Bhavnagar",
+   "fullName": "Bhavnagar Port",
+   "state": "Gujarat",
+   "lat": 21.7649,
+   "lon": 72.1576,
+   "mhws": 9,
+   "mlws": 0.8,
+   "note": "NHO primary reference port for Gulf of Khambhat. Spring range ~8.2 m — one of India's highest.",
+   "referencePort": null,
+   "Z0": 5.1,
+   "hc": [
+    [
+     "M2",
+     2.95,
+     260
+    ],
+    [
+     "S2",
+     0.85,
+     295
+    ],
+    [
+     "N2",
+     0.58,
+     238
+    ],
+    [
+     "K2",
+     0.24,
+     295
+    ],
+    [
+     "K1",
+     0.28,
+     212
+    ],
+    [
+     "O1",
+     0.2,
+     192
+    ],
+    [
+     "P1",
+     0.09,
+     210
+    ],
+    [
+     "Q1",
+     0.04,
+     172
+    ],
+    [
+     "M4",
+     0.35,
+     68
+    ],
+    [
+     "MS4",
+     0.15,
+     95
+    ],
+    [
+     "SA",
+     0.14,
+     175
+    ]
+   ]
+  },
+  {
+   "id": "hazira",
+   "name": "Hazira",
+   "fullName": "Hazira Port (Surat)",
+   "state": "Gujarat",
+   "lat": 21.1132,
+   "lon": 72.642,
+   "mhws": 6.2,
+   "mlws": 0.6,
+   "note": "Gulf of Khambhat south entry. Used as proxy reference for Dahej TPXO method.",
+   "referencePort": null,
+   "Z0": 3.8,
+   "hc": [
+    [
+     "M2",
+     1.65,
+     272
+    ],
+    [
+     "S2",
+     0.52,
+     306
+    ],
+    [
+     "N2",
+     0.33,
+     250
+    ],
+    [
+     "K2",
+     0.15,
+     306
+    ],
+    [
+     "K1",
+     0.26,
+     216
+    ],
+    [
+     "O1",
+     0.17,
+     196
+    ],
+    [
+     "P1",
+     0.09,
+     214
+    ],
+    [
+     "Q1",
+     0.03,
+     176
+    ],
+    [
+     "M4",
+     0.15,
+     80
+    ],
+    [
+     "MS4",
+     0.07,
+     115
+    ],
+    [
+     "SA",
+     0.1,
+     175
+    ]
+   ]
+  },
+  {
+   "id": "kandla",
+   "name": "Kandla",
+   "fullName": "Deendayal Port (Kandla)",
+   "state": "Gujarat",
+   "lat": 23.0041,
+   "lon": 70.2172,
+   "mhws": 4.9,
+   "mlws": 0.7,
+   "note": "Gulf of Kutch. India's largest major government port by cargo volume.",
+   "referencePort": null,
+   "Z0": 3.15,
+   "hc": [
+    [
+     "M2",
+     1.08,
+     298
+    ],
+    [
+     "S2",
+     0.38,
+     330
+    ],
+    [
+     "N2",
+     0.22,
+     276
+    ],
+    [
+     "K2",
+     0.11,
+     330
+    ],
+    [
+     "K1",
+     0.22,
+     244
+    ],
+    [
+     "O1",
+     0.14,
+     222
+    ],
+    [
+     "P1",
+     0.07,
+     241
+    ],
+    [
+     "Q1",
+     0.03,
+     200
+    ],
+    [
+     "M4",
+     0.08,
+     60
+    ],
+    [
+     "MS4",
+     0.04,
+     90
+    ],
+    [
+     "SA",
+     0.09,
+     172
+    ]
+   ]
+  },
+  {
+   "id": "mumbai",
+   "name": "Mumbai",
+   "fullName": "Mumbai Port / JNPT",
+   "state": "Maharashtra",
+   "lat": 18.9388,
+   "lon": 72.8354,
+   "mhws": 4.8,
+   "mlws": 0.5,
+   "note": "Apollo Bunder reference station. Standard semidiurnal regime.",
+   "referencePort": null,
+   "Z0": 2.9,
+   "hc": [
+    [
+     "M2",
+     1.18,
+     295
+    ],
+    [
+     "S2",
+     0.46,
+     322
+    ],
+    [
+     "N2",
+     0.24,
+     273
+    ],
+    [
+     "K2",
+     0.13,
+     322
+    ],
+    [
+     "K1",
+     0.24,
+     224
+    ],
+    [
+     "O1",
+     0.15,
+     202
+    ],
+    [
+     "P1",
+     0.08,
+     222
+    ],
+    [
+     "Q1",
+     0.03,
+     182
+    ],
+    [
+     "M4",
+     0.05,
+     20
+    ],
+    [
+     "MS4",
+     0.02,
+     50
+    ],
+    [
+     "SA",
+     0.09,
+     172
+    ]
+   ]
+  },
+  {
+   "id": "mormugao",
+   "name": "Mormugao",
+   "fullName": "Mormugao Port (Goa)",
+   "state": "Goa",
+   "lat": 15.4123,
+   "lon": 73.7985,
+   "mhws": 2.6,
+   "mlws": 0.3,
+   "note": "",
+   "referencePort": null,
+   "Z0": 1.45,
+   "hc": [
+    [
+     "M2",
+     0.72,
+     322
+    ],
+    [
+     "S2",
+     0.27,
+     348
+    ],
+    [
+     "N2",
+     0.14,
+     300
+    ],
+    [
+     "K2",
+     0.08,
+     348
+    ],
+    [
+     "K1",
+     0.23,
+     236
+    ],
+    [
+     "O1",
+     0.16,
+     214
+    ],
+    [
+     "P1",
+     0.08,
+     233
+    ],
+    [
+     "Q1",
+     0.03,
+     193
+    ],
+    [
+     "M4",
+     0.03,
+     0
+    ],
+    [
+     "MS4",
+     0.01,
+     0
+    ],
+    [
+     "SA",
+     0.08,
+     168
+    ]
+   ]
+  },
+  {
+   "id": "chennai",
+   "name": "Chennai",
+   "fullName": "Chennai Port (Madras)",
+   "state": "Tamil Nadu",
+   "lat": 13.0827,
+   "lon": 80.2707,
+   "mhws": 1.4,
+   "mlws": 0,
+   "note": "",
+   "referencePort": null,
+   "Z0": 0.6,
+   "hc": [
+    [
+     "M2",
+     0.45,
+     84
+    ],
+    [
+     "S2",
+     0.19,
+     113
+    ],
+    [
+     "N2",
+     0.09,
+     62
+    ],
+    [
+     "K2",
+     0.05,
+     113
+    ],
+    [
+     "K1",
+     0.29,
+     312
+    ],
+    [
+     "O1",
+     0.19,
+     280
+    ],
+    [
+     "P1",
+     0.1,
+     310
+    ],
+    [
+     "Q1",
+     0.04,
+     259
+    ],
+    [
+     "M4",
+     0.03,
+     10
+    ],
+    [
+     "MS4",
+     0.01,
+     30
+    ],
+    [
+     "SA",
+     0.07,
+     162
+    ]
+   ]
+  },
+  {
+   "id": "paradip",
+   "name": "Paradip",
+   "fullName": "Paradip Port",
+   "state": "Odisha",
+   "lat": 20.3166,
+   "lon": 86.6116,
+   "mhws": 2.4,
+   "mlws": 0.1,
+   "note": "",
+   "referencePort": null,
+   "Z0": 1.2,
+   "hc": [
+    [
+     "M2",
+     0.82,
+     126
+    ],
+    [
+     "S2",
+     0.28,
+     158
+    ],
+    [
+     "N2",
+     0.16,
+     104
+    ],
+    [
+     "K2",
+     0.08,
+     158
+    ],
+    [
+     "K1",
+     0.24,
+     332
+    ],
+    [
+     "O1",
+     0.16,
+     300
+    ],
+    [
+     "P1",
+     0.08,
+     330
+    ],
+    [
+     "Q1",
+     0.03,
+     279
+    ],
+    [
+     "M4",
+     0.06,
+     90
+    ],
+    [
+     "MS4",
+     0.02,
+     120
+    ],
+    [
+     "SA",
+     0.1,
+     170
+    ]
+   ]
+  },
+  {
+   "id": "kolkata",
+   "name": "Kolkata",
+   "fullName": "Kolkata / Haldia (Hooghly)",
+   "state": "West Bengal",
+   "lat": 22.5726,
+   "lon": 88.3639,
+   "mhws": 5.2,
+   "mlws": 0.5,
+   "note": "Hooghly River funneling significantly amplifies the tidal range.",
+   "referencePort": null,
+   "Z0": 2.95,
+   "hc": [
+    [
+     "M2",
+     1.52,
+     136
+    ],
+    [
+     "S2",
+     0.47,
+     164
+    ],
+    [
+     "N2",
+     0.3,
+     114
+    ],
+    [
+     "K2",
+     0.13,
+     164
+    ],
+    [
+     "K1",
+     0.24,
+     340
+    ],
+    [
+     "O1",
+     0.16,
+     308
+    ],
+    [
+     "P1",
+     0.08,
+     338
+    ],
+    [
+     "Q1",
+     0.03,
+     287
+    ],
+    [
+     "M4",
+     0.22,
+     182
+    ],
+    [
+     "MS4",
+     0.08,
+     215
+    ],
+    [
+     "SA",
+     0.2,
+     182
+    ]
+   ]
+  }
+ ]
+}

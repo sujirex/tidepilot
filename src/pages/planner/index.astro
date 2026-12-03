@@ -1,0 +1,25 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Tidal windows & under-keel clearance" description="Find when there is enough water to sail, dock or launch, or enough clearance under a bridge: tidal windows with under-keel clearance, squat and daylight limits for any station." pageKey="planner" wide>
+  <div class="ph"><div><h1>Tidal windows & UKC</h1><p>Turn a depth or a clearance into the hours when the tide allows the move. Works for berthing, launching, dry-docking, bar crossings and passing under bridges.</p></div></div>
+  <div class="grid g12">
+    <form class="card pform" data-form novalidate>
+      <div data-pick></div>
+      <div class="seg-btns" role="group" aria-label="Limit"><button type="button" class="btn sm" data-kind="ukc" aria-pressed="true">Enough water (UKC)</button><button type="button" class="btn sm" data-kind="air" aria-pressed="false">Air draft (bridge)</button><button type="button" class="btn sm" data-kind="custom" aria-pressed="false">Custom level</button></div>
+      <div class="fgrid" data-fields></div>
+      <div class="fgrid">
+        <label><span>From</span><input type="date" name="from" /></label>
+        <label><span>Days</span><input type="number" name="days" min="1" max="31" value="7" /></label>
+        <label><span>Shortest useful window</span><input type="number" name="minDur" min="0" step="5" value="60" /><small>minutes</small></label>
+        <label class="chk"><input type="checkbox" name="daylight" /> Daylight only</label>
+      </div>
+      <div data-explain></div>
+    </form>
+    <div data-out aria-live="polite"><p class="muted">Calculating…</p></div>
+  </div>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/planner';
+  init();
+</script>

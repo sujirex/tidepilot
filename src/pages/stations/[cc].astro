@@ -1,0 +1,24 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { continents } from '../../lib/catalog';
+import { regimeOf } from '../../lib/tide';
+import type { IndexRow } from '../../lib/tide';
+export function getStaticPaths() {
+  return continents().flatMap((c) => c.countries.map((k) => ({ params: { cc: (k.cc || 'xx').toLowerCase() }, props: { name: k.name, continent: c.continent, cid: c.id, list: k.list } })));
+}
+const { name, continent, cid, list } = Astro.props as { name: string; continent: string; cid: string; list: IndexRow[] };
+const groups = new Map<string, IndexRow[]>();
+for (const r of list) { const g = r[5] && r[5] !== name ? r[5] : 'All'; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(r); }
+const G = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+const tide = list.filter((r) => r[6] === 't').length;
+---
+<AppShell title={`Tide times in ${name}`} description={`Tide times and tables for ${tide} tide stations in ${name}${list.length > tide ? `, plus ${list.length - tide} tidal-current stations` : ''}.`} pageKey="stations" wide>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/stations/">Stations</a> › <a href={`/stations/#${cid}`}>{continent}</a> › <span>{name}</span></nav>
+  <div class="ph"><div><h1>Tide times in {name}</h1><p>{tide} tide station{tide === 1 ? '' : 's'}{list.length > tide ? ` and ${list.length - tide} current stations` : ''}. Range is the typical daily range; type is from the form factor.</p></div><div class="acts"><a class="btn" href={`/map/?s=${list[0][0]}`}>Show on map</a></div></div>
+  {list.some((r) => r[11]) && <p class="banner warn">Stations marked <b>estimated</b> use constants carried over from TidePilot v1 whose source is undocumented. Use them with care; see the <a href="/guide/#legacy">guide</a>.</p>}
+  {G.map(([g, rs]) => (
+    <section class="card"><h2>{g} <small>{rs.length}</small></h2>
+      <div class="tw"><table class="t"><thead><tr><th>Station</th><th>Type</th><th class="n">Range</th><th>Kind</th></tr></thead><tbody>
+        {rs.sort((a, b) => a[1].localeCompare(b[1])).map((r) => <tr><td><a href={r[6] === 't' ? `/station/${r[0]}/` : `/currents/?s=${r[0]}`}>{r[1]}</a>{r[11] ? <span class="badge warn">estimated</span> : ''}{r[7] === 's' ? <span class="badge">subordinate</span> : ''}</td><td class="muted">{regimeOf(r[8]).label}</td><td class="n">{r[6] === 't' ? `${r[9].toFixed(1)} m` : `${r[9].toFixed(1)} kn`}</td><td>{r[6] === 't' ? 'Tide' : 'Current'}</td></tr>)}
+      </tbody></table></div></section>))}
+</AppShell>

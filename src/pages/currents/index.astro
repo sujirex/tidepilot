@@ -1,0 +1,13 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import stats from '../../generated/stats.json';
+---
+<AppShell title="Tidal currents" description={`Tidal current predictions for ${stats.current.toLocaleString('en-US')} stations: maximum flood and ebb with direction, slack water, curves and tables.`} pageKey="currents" wide>
+  <div class="ph"><div><h1 data-title>Tidal currents</h1><p data-sub>Maximum flood, maximum ebb and slack water, with the flood and ebb directions, for {stats.current.toLocaleString('en-US')} stations — mostly harbours, rivers and straits in North America.</p></div></div>
+  <div class="card" data-pickc></div>
+  <div id="app" aria-live="polite"></div>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/currents';
+  init();
+</script>
