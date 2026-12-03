@@ -13,6 +13,7 @@ function loadShard(sh: string) {
 }
 /** record plus its reference station (subordinates predict from the reference's constituents) */
 export async function loadRec(slug: string, shardHint?: string): Promise<{ rec: Rec; ref: Rec }> {
+  if (SLUG_ALIAS[slug]) { slug = SLUG_ALIAS[slug]; shardHint = undefined; }
   let sh = shardHint;
   if (!sh) { const row = (await loadIndex()).find((r) => r[0] === slug); if (!row) throw new Error(`Unknown station “${slug}”`); sh = row[10]; }
   const rec = (await loadShard(sh))[slug];
@@ -29,8 +30,15 @@ const norm = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerC
 const CC_NAME = new Intl.DisplayNames(['en'], { type: 'region' });
 export const countryName = (cc: string) => { try { return cc ? CC_NAME.of(cc.toUpperCase()) ?? cc : ''; } catch { return cc; } };
 let normCache: string[] | null = null;
+/** other names for Indian ports, so "kochi" or "vizag" find them first */
+const PLACE_ALIAS: Record<string, string> = { kochi: 'cochin', ernakulam: 'cochin', vizag: 'vishakhapatnam', visakhapatnam: 'vishakhapatnam', madras: 'chennai', goa: 'mormugao', marmagao: 'mormugao', murmugao: 'mormugao', vasco: 'mormugao', bombay: 'mumbai', calcutta: 'kolkata', bharuch: 'dahej', kutch: 'mundra', kachchh: 'mundra', deendayal: 'kandla', surat: 'hazira', paradeep: 'paradip', andaman: 'port blair', lakshadweep: 'minicoy' };
 export function search(rows: IndexRow[], q: string, max = 30, kind?: 't' | 'c'): IndexRow[] {
   const n = norm(q); if (!n) return [];
+  const al = PLACE_ALIAS[n];
+  if (al) { const a = search(rows, al, max, kind), rest = searchRaw(rows, n, max, kind).filter((r) => !a.includes(r)); return [...a, ...rest].slice(0, max); }
+  return searchRaw(rows, n, max, kind);
+}
+function searchRaw(rows: IndexRow[], n: string, max: number, kind?: 't' | 'c'): IndexRow[] {
   normCache ??= rows.map((r) => norm(`${r[1]} ${r[5]} ${countryName(r[4])}`));
   const words = n.split(' ');
   const scored: [number, IndexRow][] = [];
@@ -58,13 +66,16 @@ export function nearest(rows: IndexRow[], la: number, lo: number, n = 8, kind?: 
 const K = { st: 'tidepilot-station', fav: 'tidepilot-favourites', units: 'tidepilot-units', clock: 'tidepilot-timefmt', zone: 'tidepilot-zone', recent: 'tidepilot-recent' };
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private */ } };
-export const DEFAULT_STATION = 'vishakhapatnam-in';
+export const DEFAULT_STATION = 'dahej-in';
+/** slugs that were renamed when Indian ports got calibrated constants */
+export const SLUG_ALIAS: Record<string, string> = { 'dahej-in-estimated': 'dahej-in', 'mormugao-in-estimated': 'mormugao-in', 'chennai-in-estimated': 'chennai-in' };
+const al = (x: string) => SLUG_ALIAS[x] ?? x;
 export const settings = {
-  get station() { return get(K.st) || DEFAULT_STATION; }, set station(v: string) { set(K.st, v); settings.pushRecent(v); },
-  get favourites(): string[] { try { return JSON.parse(get(K.fav) ?? '[]'); } catch { return []; } },
+  get station() { const v = get(K.st); return v ? al(v) : DEFAULT_STATION; }, set station(v: string) { set(K.st, v); settings.pushRecent(v); },
+  get favourites(): string[] { try { return (JSON.parse(get(K.fav) ?? '[]') as string[]).map(al); } catch { return []; } },
   set favourites(v: string[]) { set(K.fav, JSON.stringify(v.slice(0, 24))); },
   toggleFav(s: string) { const f = settings.favourites; settings.favourites = f.includes(s) ? f.filter((x) => x !== s) : [s, ...f]; return settings.favourites.includes(s); },
-  get recent(): string[] { try { return JSON.parse(get(K.recent) ?? '[]'); } catch { return []; } },
+  get recent(): string[] { try { return [...new Set((JSON.parse(get(K.recent) ?? '[]') as string[]).map(al))]; } catch { return []; } },
   pushRecent(s: string) { set(K.recent, JSON.stringify([s, ...settings.recent.filter((x) => x !== s)].slice(0, 8))); },
   get units(): 'm' | 'ft' { return get(K.units) === 'ft' ? 'ft' : 'm'; }, set units(v) { set(K.units, v); },
   get clock(): '24h' | '12h' { return get(K.clock) === '12h' ? '12h' : '24h'; }, set clock(v) { set(K.clock, v); },

@@ -53,7 +53,8 @@ test('regime and species', () => {
 test('data: no non-commercial licences, legacy flagged', () => {
   const lic = new Set<string>(); for (const r of index.slice(0, 2000)) lic.add(String(rec(r[0]).lic.t));
   assert.ok(![...lic].some((l) => /nc/i.test(l)));
-  const leg = index.filter((r) => r[11] === 1); assert.equal(leg.length, 9);
+  const leg = index.filter((r) => r[11] === 1); assert.equal(leg.length, 6);
+  for (const s of ['dahej-in', 'mundra-in', 'mormugao-in', 'chennai-in']) assert.ok(rec(s).fit, s);
 });
 // NOAA official current predictions (max flood/ebb and slack), 4–5 Dec 2026, knots, GMT
 const noaaCur = JSON.parse(readFileSync('tests/noaa-currents-2026-12.json', 'utf8')) as Record<string, string>;
@@ -67,4 +68,21 @@ test('tidal currents match NOAA official predictions', () => {
       else { const m = ex.filter((e) => e.high === (ty === 'flood')).reduce((q, z) => (Math.abs(z.time.getTime() - T) < Math.abs(q.time.getTime() - T) ? z : q)); assert.ok(Math.abs(m.level - +v) < 0.15, `${id} ${ty} ${t}: ${m.level.toFixed(2)} vs ${v}`); assert.ok(Math.abs(m.time.getTime() - T) < 25 * 60e3, `${id} ${ty} time ${t}`); }
     }
   }
+});
+
+// Dahej Port's published 2026 tide table: the calibrated constants must reproduce its high and low waters
+const dahej = JSON.parse(readFileSync('tests/dahej-2026.json', 'utf8')).events as string[];
+test('Dahej matches the port tide table', () => {
+  const r = rec('dahej-in'), p = tidePredictor(r, r);
+  const want = dahej.map((x) => { const [d, t, v] = x.split(' '); return { t: Date.parse(`${d}T${t.slice(0, 2)}:${t.slice(2)}:00+05:30`), v: +v }; });
+  let dt2 = 0, dh2 = 0;
+  for (const w of want) {
+    const ex = p.extremes(new Date(w.t - 3 * 3600e3), new Date(w.t + 3 * 3600e3));
+    const e = ex.sort((a, b) => Math.abs(a.time.getTime() - w.t) - Math.abs(b.time.getTime() - w.t))[0];
+    assert.ok(e, `no extreme near ${new Date(w.t).toISOString()}`);
+    const dt = (e.time.getTime() - w.t) / 60e3, dh = e.level - w.v; dt2 += dt * dt; dh2 += dh * dh;
+    assert.ok(Math.abs(dt) < 4, `time ${new Date(w.t).toISOString()}: ${dt.toFixed(1)} min`);
+    assert.ok(Math.abs(dh) < 0.08, `height ${new Date(w.t).toISOString()}: ${dh.toFixed(3)} m`);
+  }
+  assert.ok(Math.sqrt(dt2 / want.length) < 2, 'time rms'); assert.ok(Math.sqrt(dh2 / want.length) < 0.05, 'height rms');
 });

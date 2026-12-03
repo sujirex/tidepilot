@@ -32,6 +32,8 @@ const src = new Map<string, number>();
 for (const sh of new Set(rows.map((r) => r[10]))) { const j = JSON.parse(readFileSync(`public/data/s/${sh}.json`, 'utf8')); for (const k in j) { const n = j[k].src.n ?? 'Other'; src.set(n, (src.get(n) ?? 0) + 1); } }
 const S = [...src.entries()].sort((a, b) => b[1] - a[1]);
 const legacy = JSON.parse(readFileSync('src/data/legacy-india.json', 'utf8'));
+const IF = JSON.parse(readFileSync('src/data/india-fitted.json', 'utf8'));
+const kept = legacy.ports.filter((p: any) => !(p.id in IF));
 ---
 <AppShell title="Data, methods & validation" description="Where TidePilot's tide data comes from, how predictions are calculated, and how they compare with NOAA's official predictions." pageKey="guide">
   <div class="ph"><div><h1>Data, methods & validation</h1><p>What TidePilot calculates, from which data, and how close it gets to official predictions.</p></div></div>
@@ -41,15 +43,21 @@ const legacy = JSON.parse(readFileSync('src/data/legacy-india.json', 'utf8'));
     <table><thead><tr><th>Source</th><th>Stations</th></tr></thead><tbody>{S.map(([n, c]) => <tr><td>{n}</td><td>{c.toLocaleString('en-US')}</td></tr>)}</tbody></table>
     <p>Every station page shows its source, the years its constants were fitted to, a quality score and the attribution its licence requires.</p>
 
-    <h2 id="legacy">Estimated Indian ports</h2>
-    <p>The published database has four Indian stations: Cochin, Visakhapatnam, Port Blair and Minicoy (TICON-4). Nine more ports from TidePilot v1 are kept and marked <b>estimated — unverified</b>: {legacy.ports.map((p: any) => p.name).join(', ')}.</p>
-    <p>{legacy.note} Where v1 and the published data overlap, they disagree:</p>
-    <ul>
-      <li>Kochi M2: 0.35 m in v1 against 0.20 m published.</li>
-      <li>Port Blair M2: 0.52 m against 0.27 m.</li>
-      <li>Visakhapatnam: roughly matches.</li>
-    </ul>
-    <p>Treat the estimated ports as indicative only. For Indian ports, the National Hydrographic Office's Indian Tide Tables are the authority.</p>
+    <h2 id="india">Indian ports: calibrated constants and live gauges</h2>
+    <p>The published database has four Indian stations with harmonic constants: Cochin, Visakhapatnam, Port Blair and Minicoy (TICON-4). The official Indian Tide Tables (National Hydrographic Office / Survey of India) are sold as tables, and the constants behind them are not public. TidePilot fills the gap for four more ports by fitting its own constants, by least squares, to data that is public:</p>
+    <table><thead><tr><th>Port</th><th>Fitted to</th><th>Constituents</th><th>Check</th></tr></thead><tbody>
+      <tr><td>Dahej</td><td>{IF.dahej.fit.n.toLocaleString('en-US')} hourly heights of the Dahej Port 2026 tide table (Adani Ports and SEZ)</td><td>{IF.dahej.hc.length}</td><td>{IF.dahej.fit.validation.n} published high and low waters: {IF.dahej.fit.validation.tRms} min RMS (worst {IF.dahej.fit.validation.tMax}), {Math.round(IF.dahej.fit.validation.hRms * 100)} cm RMS (worst {Math.round(IF.dahej.fit.validation.hMax * 100)})</td></tr>
+      <tr><td>Mundra</td><td>{IF.mundra.fit.n.toLocaleString('en-US')} high and low waters of the Mundra (MMPT) 2026 tide table (Adani Ports and SEZ), with the slope at each turning point set to zero</td><td>{IF.mundra.hc.length}</td><td>All {IF.mundra.fit.validation.n} events: {IF.mundra.fit.validation.tRms} min RMS (worst {IF.mundra.fit.validation.tMax}), {Math.round(IF.mundra.fit.validation.hRms * 100)} cm RMS</td></tr>
+      <tr><td>Mormugao</td><td>30 days of the IOC gauge marm ({IF.mormugao.fit.period})</td><td>{IF.mormugao.hc.length}</td><td>Fitted on 15 days, tested on the other 15: {Math.round(IF.mormugao.fit.validation.cvRms * 100)} cm RMS</td></tr>
+      <tr><td>Chennai</td><td>30 days of the IOC gauge chenn ({IF.chennai.fit.period})</td><td>{IF.chennai.hc.length}</td><td>Same test: {Math.round(IF.chennai.fit.validation.cvRms * 100)} cm RMS</td></tr>
+    </tbody></table>
+    <p>The fit uses the same astronomical arguments and nodal corrections (f, V+u) as the predictor, so the constants reproduce the source when run forward. Short records cannot separate K2 from S2 or P1 from K1; those are inferred from equilibrium ratios. Gauge spikes and flat-topped saturation are removed before fitting, and residuals beyond 3.5σ are rejected in three passes.</p>
+    <p>A table-fitted port inherits the accuracy of its table: about a minute and a few centimetres against it, but no better than the table itself, which carries the note that its predictions are based on observations forwarded by the civil port authority. A gauge-fitted port from one month of data misses the seasonal cycle of mean sea level (tens of centimetres on Indian coasts) and is referenced to the lowest tide of the fit, not to the official chart datum.</p>
+    <p><b>Live gauges.</b> For Cochin, Visakhapatnam, Chennai, Mormugao, Port Blair and Minicoy, the station page shows the observed level from the IOC Sea Level Station Monitoring Facility (VLIZ/IOC, doi:10.14284/482) for the last two days, relayed through TidePilot with a five-minute cache, next to the prediction. The gauge's zero is not chart datum, so the observed curve is shifted by the median difference. Readings are raw and not quality-controlled.</p>
+
+    <h3 id="legacy">Estimated ports from TidePilot v1</h3>
+    <p>Six ports from TidePilot v1 are kept and marked <b>estimated — unverified</b>: {kept.map((p: any) => p.name).join(', ')}. {legacy.note}</p>
+    <p>Where v1 could be checked it was wrong: at Dahej by 147 minutes and 0.90 m RMS against the port's own table; at Mormugao and Chennai by 21–24 cm against the gauges, with wrong phases; Kochi M2 was 0.35 m in v1 against 0.20 m published. Treat the estimated ports as indicative only and use the Indian Tide Tables.</p>
 
     <h2>How a prediction is made</h2>
     <p>The water level is a sum of cosine waves, one per constituent:</p>
@@ -93,6 +101,8 @@ const legacy = JSON.parse(readFileSync('src/data/legacy-india.json', 'utf8'));
       <li>Pugh, D. &amp; Woodworth, P. (2014). <i>Sea-Level Science.</i> Cambridge University Press.</li>
       <li>IHO (2023). <i>Tidal and Water Level Working Group</i> constituent list.</li>
       <li>Barrass, C.B. (2004). <i>Ship Squat and Interaction.</i> Witherby.</li>
+      <li>IOC/VLIZ Sea Level Station Monitoring Facility, doi:10.14284/482.</li>
+      <li>Adani Ports and SEZ, Dahej Port and Mundra (MMPT) tide tables 2026, adaniports.com.</li>
       <li>Natural Earth (public domain) land polygons via world-atlas; GeoNames, OpenStreetMap and Marine Regions place data as credited in the database.</li>
     </ul>
   </div>

@@ -84,8 +84,43 @@ for (const s of all) {
   if (s.kind === 'tide') pages.push({ slug, shard: sh });
 }
 
-// TidePilot v1 Indian ports (estimated constants), flagged unverified
+// Indian ports with constants fitted by TidePilot: to published port tide tables (Dahej, Mundra) or to
+// live gauge observations from the IOC Sea Level Station Monitoring Facility (Mormugao, Chennai)
+const fitted = JSON.parse(readFileSync('src/data/india-fitted.json', 'utf8'));
+const FIT_META = {
+  dahej: { name: 'Dahej', la: 21.7167, lo: 72.5833, loc: 'Dahej, Bharuch', rg: 'Gujarat', ctx: 'Gulf of Khambhat',
+    src: { n: 'Dahej Port 2026 tide table (Adani Ports), constants fitted by TidePilot', id: 'DAHEJ-2026', u: 'https://www.adaniports.com/ports-and-terminals/dahej-port/download' },
+    at: 'Harmonic constants fitted by TidePilot to the 8,760 hourly heights of the Dahej 2026 tide table published by Adani Ports and SEZ (predictions under the National Hydrographic Office cautionary note: observations forwarded by the civil port authority). Times IST, heights above chart datum.' },
+  mundra: { name: 'Mundra', la: 22.739, lo: 69.704, loc: 'Mundra, Kutch', rg: 'Gujarat', ctx: 'Gulf of Kutch',
+    src: { n: 'MMPT Mundra 2026 predicted tide (Adani Ports), constants fitted by TidePilot', id: 'MUNDRA-2026', u: 'https://www.adaniports.com/ports-and-terminals/mundra-port/download' },
+    at: 'Harmonic constants fitted by TidePilot to the 1,410 high and low waters of the Mundra (MMPT) 2026 predicted tide table published by Adani Ports and SEZ. Times IST, heights above chart datum.' },
+  mormugao: { name: 'Mormugao', la: 15.4123, lo: 73.7985, loc: 'Mormugao, Goa', rg: 'Goa', ctx: 'Mormugao Port',
+    src: { n: 'IOC Sea Level Station Monitoring Facility, station marm — constants fitted by TidePilot', id: 'marm', u: 'https://www.ioc-sealevelmonitoring.org/station.php?code=marm' },
+    at: 'Harmonic constants fitted by TidePilot to 30 days of 1-minute sea level from the IOC Sea Level Station Monitoring Facility (VLIZ/IOC, doi:10.14284/482), station marm (Marmagao). Raw data, not quality controlled. Heights above the lowest astronomical tide of the fitted tide.' },
+  chennai: { name: 'Chennai', la: 13.0827, lo: 80.2707, loc: 'Chennai Port', rg: 'Tamil Nadu', ctx: 'Chennai Port',
+    src: { n: 'IOC Sea Level Station Monitoring Facility, station chenn — constants fitted by TidePilot', id: 'chenn', u: 'https://www.ioc-sealevelmonitoring.org/station.php?code=chenn' },
+    at: 'Harmonic constants fitted by TidePilot to 30 days of 1-minute sea level from the IOC Sea Level Station Monitoring Facility (VLIZ/IOC, doi:10.14284/482), station chenn (Chennai). Raw data, not quality controlled. Heights above the lowest astronomical tide of the fitted tide.' },
+};
+const F = {};
+for (const [key, f] of Object.entries(fitted)) {
+  const m = FIT_META[key], slug = `${slugify(m.name)}-in`;
+  const reg = regime(f.hc.map(([name, amplitude]) => ({ name, amplitude })));
+  F[slug] = {
+    s: slug, n: m.name, la: m.la, lo: m.lo, tz: 'Asia/Kolkata', k: 't', ty: 'r', loc: m.loc, rg: m.rg, co: 'India', cc: 'IN', ct: 'Asia', ctx: m.ctx,
+    cd: f.cd, d: f.d, b: [f.d.LAT, f.d.HAT], src: m.src, at: m.at, lic: { t: f.fit.method.startsWith('gauge') ? 'IOC data exchange policy' : 'derived from a public port tide table', u: f.fit.method.startsWith('gauge') ? 'https://www.ioc-sealevelmonitoring.org/disclaimer.php' : m.src.u },
+    ep: null, q: null, disc: null, nc: 'iho', hc: f.hc, fit: f.fit, gauge: f.fit.code ?? null, F: r(reg.F, 2), rng: r(f.d.MHWS - f.d.MLWS, 2),
+  };
+  index.push([slug, m.name, m.la, m.lo, 'IN', m.rg, 't', 'r', F[slug].F, F[slug].rng, 'in-fit']);
+  pages.push({ slug, shard: 'in-fit' });
+}
+shards.set('in-fit', F);
+// live IOC gauges at stations with published constants
+const GAUGES = { 'cochin-in': 'coch', 'vishakhapatnam-in': 'vish', 'port-blair-in': 'ptbl', 'minicoy-in': 'mini' };
+for (const [slug, code] of Object.entries(GAUGES)) { const sh = shards.get('in'); if (sh?.[slug]) sh[slug].gauge = code; }
+
+// TidePilot v1 Indian ports (estimated constants), flagged unverified — except those now fitted above
 const legacy = JSON.parse(readFileSync('src/data/legacy-india.json', 'utf8'));
+legacy.ports = legacy.ports.filter((p) => !(p.id in fitted));
 const L = {};
 for (const p of legacy.ports) {
   const slug = `${slugify(p.name)}-in-estimated`;

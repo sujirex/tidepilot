@@ -15,6 +15,10 @@ export interface Rec {
   ep: { start: string; end: string } | null; q: number | null; disc: string | null; nc: 'iho' | 'schureman';
   hc?: HC[]; ref?: string; off?: SubOffsets; F: number; rng: number; unv?: 1; z0?: number;
   cur?: { fd?: number; ed?: number; mf?: number; off?: CurOffsets };
+  /** constants fitted by TidePilot (port tide table or live gauge) */
+  fit?: { method: 'table-hourly' | 'table-extremes' | 'gauge-30d'; n: number; rms?: number; period: string; code?: string; validation: { tRms?: number; tMax?: number; hRms?: number; hMax?: number; n?: number; cvRms?: number } };
+  /** IOC Sea Level Station Monitoring Facility code of a live gauge at this station */
+  gauge?: string | null;
 }
 export interface SubOffsets { reference: string; time: { high: number; low: number }; height: { high: number; low: number; type: 'ratio' | 'fixed' } }
 export interface CurOffsets { reference: string; flood_speed_ratio?: number; ebb_speed_ratio?: number; flood_time?: number; ebb_time?: number; slack_before_flood?: number; slack_before_ebb?: number }

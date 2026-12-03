@@ -1,0 +1,73 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import fitted from '../../data/india-fitted.json';
+const F = fitted as Record<string, { d: Record<string, number>; cd: string; fit: { method: string; n: number; period: string; rms?: number; code?: string; validation: { tRms?: number; tMax?: number; hRms?: number; hMax?: number; n?: number; cvRms?: number } } }>;
+const dj = F.dahej;
+const cm = (x?: number) => (x == null ? '—' : `${Math.round(x * 100)} cm`);
+const ACC = [
+  ['Dahej', 'dahej-in', 'Gujarat · Gulf of Khambhat', 'Calibrated to port table', 'good', `Port tide table ${F.dahej.fit.period}, ${F.dahej.fit.n.toLocaleString('en-US')} hourly heights`, `${F.dahej.fit.validation.tRms} min / ${cm(F.dahej.fit.validation.hRms)}`, '147 min / 90 cm'],
+  ['Mundra', 'mundra-in', 'Gujarat · Gulf of Kutch', 'Calibrated to port table', 'good', `Port tide table ${F.mundra.fit.period}, ${F.mundra.fit.n.toLocaleString('en-US')} high and low waters`, `${F.mundra.fit.validation.tRms} min / ${cm(F.mundra.fit.validation.hRms)}`, 'new station'],
+  ['Mormugao', 'mormugao-in', 'Goa', 'Fitted to live gauge', 'info', `IOC gauge marm, ${F.mormugao.fit.period}`, `${cm(F.mormugao.fit.validation.cvRms)} on held-back data`, '≈ 24 cm, wrong phases'],
+  ['Chennai', 'chennai-in', 'Tamil Nadu', 'Fitted to live gauge', 'info', `IOC gauge chenn, ${F.chennai.fit.period}`, `${cm(F.chennai.fit.validation.cvRms)} on held-back data`, '≈ 21 cm, wrong phases'],
+  ['Cochin', 'cochin-in', 'Kerala', 'Published constants', 'ok', 'TICON-4 (GESLA), via the tide database', 'published analysis', '—'],
+  ['Vishakhapatnam', 'vishakhapatnam-in', 'Andhra Pradesh', 'Published constants', 'ok', 'TICON-4 (GESLA)', 'published analysis', '—'],
+  ['Port Blair', 'port-blair-in', 'Andaman and Nicobar', 'Published constants', 'ok', 'TICON-4 (GESLA)', 'published analysis', '—'],
+  ['Minicoy', 'minicoy-in', 'Lakshadweep', 'Published constants', 'ok', 'TICON-4 (GESLA)', 'published analysis', '—'],
+];
+---
+<AppShell title="India tides — Dahej, Mundra and Indian ports" description="Tide times for Indian ports with the accuracy of each shown openly: Dahej and Mundra calibrated to the ports' own 2026 tide tables, live observed sea level from six Indian tide gauges, and Gulf of Khambhat tides explained." pageKey="india" wide>
+  <div class="ph"><div><p class="kick">India</p><h1>Indian tides, Dahej in focus</h1><p>Every Indian station in TidePilot, how accurate each one is, and the live sea level at the gauges that report in real time. Dahej sits in the Gulf of Khambhat, where the spring range reaches about {(dj.d.MHWS - dj.d.MLWS).toFixed(1)} m — among the largest in India.</p></div>
+    <div class="acts"><a class="btn primary" href="/station/dahej-in/">Dahej station</a><a class="btn" href="/tables/?s=dahej-in">Dahej tide tables</a><button type="button" class="btn" data-open-neer="Tide now Dahej">Ask Neer about Dahej</button></div></div>
+
+  <section class="card spot" aria-labelledby="sp-h">
+    <h2 id="sp-h">Dahej now <small>Gulf of Khambhat · times IST · heights above chart datum</small></h2>
+    <div data-spot><p class="muted">Calculating…</p></div>
+  </section>
+
+  <div class="grid g2">
+    <section class="card" aria-labelledby="lv-h">
+      <h2 id="lv-h"><span class="pulse" aria-hidden="true"></span>Live tide gauges</h2>
+      <p class="muted">Observed sea level from the IOC Sea Level Station Monitoring Facility, compared with TidePilot's prediction. Refreshed every five minutes; raw data, not quality-controlled.</p>
+      <div data-gauges class="gl"><p class="muted">Contacting gauges…</p></div>
+      <p class="fine">Dahej, Mundra and the Gujarat ports have no public real-time gauge. Their predictions are calibrated to the ports' published tide tables instead.</p>
+    </section>
+    <section class="card" aria-labelledby="mp-h">
+      <h2 id="mp-h">Indian stations</h2>
+      <div class="maph india" data-map><p class="muted" style="padding:16px">Loading map…</p></div>
+      <p class="fine">Click a dot to open the station. Colour shows the tide type, as on the <a href="/map/">world map</a>.</p>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="rg-h">
+    <h2 id="rg-h">Spring tidal range around India's coast</h2>
+    <p class="muted">The Gulf of Khambhat funnels and amplifies the tide: Dahej and Bhavnagar see several times the range of Chennai or Port Blair. Bars show mean spring range (MHWS − MLWS).</p>
+    <div data-ranges></div>
+  </section>
+
+  <section class="card" aria-labelledby="ac-h">
+    <h2 id="ac-h">How accurate is each Indian station?</h2>
+    <p class="muted">The Survey of India and the National Hydrographic Office publish the official tables but not the harmonic constants behind them, so TidePilot shows where each set of constants comes from and how well it was checked.</p>
+    <div class="scroll-x" data-label="Accuracy by station" tabindex="0" role="region" aria-label="Accuracy by station"><table class="t">
+      <thead><tr><th scope="col">Station</th><th scope="col">Constants</th><th scope="col">Source</th><th scope="col">Checked against source<br /><small>time RMS / height RMS</small></th><th scope="col">TidePilot v1 error</th></tr></thead>
+      <tbody>
+        {ACC.map(([n, s, r, b, cls, src, v, old]) => <tr><th scope="row"><a href={`/station/${s}/`}>{n}</a><br /><small class="muted">{r}</small></th><td><span class={`chip ${cls}`}>{b}</span></td><td>{src}</td><td class="n">{v}</td><td class="n">{old}</td></tr>)}
+        <tr><th scope="row">Bhavnagar, Hazira, Kandla, Mumbai, Paradip, Kolkata</th><td><span class="chip warn">Unverified estimate</span></td><td>TidePilot v1, source undocumented</td><td class="n">not checked</td><td class="n">—</td></tr>
+      </tbody>
+    </table></div>
+    <p class="fine">Dahej and Mundra: harmonic constants fitted by TidePilot to the 2026 tide tables that Adani Ports publishes for each port (Dahej: hourly heights; Mundra: high and low waters). The Dahej table carries the National Hydrographic Office note that its predictions are based on observations forwarded by the civil port authority. Mormugao and Chennai: constants fitted to 30 days of IOC gauge data. Every station: astronomical tide only — wind, pressure and river flow are not included. Always use the official tables for navigation. Method details on <a href="/guide/#india">Data, methods &amp; validation</a>.</p>
+  </section>
+
+  <section class="card" aria-labelledby="gk-h">
+    <h2 id="gk-h">Tides at Dahej, in brief</h2>
+    <div class="grid g3">
+      <div class="kpi"><span>Spring range</span><strong>{(dj.d.MHWS - dj.d.MLWS).toFixed(1)} m</strong><small>MHWS {dj.d.MHWS.toFixed(2)} · MLWS {dj.d.MLWS.toFixed(2)} m</small></div>
+      <div class="kpi"><span>Neap range</span><strong>{(dj.d.MHWN - dj.d.MLWN).toFixed(1)} m</strong><small>MHWN {dj.d.MHWN.toFixed(2)} · MLWN {dj.d.MLWN.toFixed(2)} m</small></div>
+      <div class="kpi"><span>Extremes</span><strong>{dj.d.HAT.toFixed(1)} m</strong><small>HAT above chart datum · LAT {dj.d.LAT.toFixed(2)} m</small></div>
+    </div>
+    <p>Two high and two low waters a day, with the evening and morning tides of similar size (semidiurnal). Springs follow new and full moon by about a day and a half (the S2 − M2 phase lag). The rise is shorter than the fall — typical of a shallow, funnel-shaped gulf, where the M4 and MS4 overtides (about 6 % of M2 here) steepen the flood. Plan berthing and cargo windows with the <a href="/planner/?s=dahej-in">tidal window planner</a>.</p>
+  </section>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/india';
+  init();
+</script>

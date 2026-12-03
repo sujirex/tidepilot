@@ -7,7 +7,7 @@ const n = (v: number) => v.toLocaleString('en-US');
   <section class="hero">
     <div><p class="kick">Tides worldwide · {n(stats.tide)} tide stations · {n(stats.current)} current stations · {stats.countries} countries</p>
       <h1 data-title>Tides</h1>
-      <div class="hero-acts"><button type="button" class="btn primary" data-open-ask>Find a station or ask Neer</button><button type="button" class="btn" data-near>📍 Near me</button><a class="btn" href="/map/">World map</a></div>
+      <div class="hero-acts"><button type="button" class="btn primary" data-open-ask>Find a station</button><button type="button" class="btn" data-open-neer>Ask Neer</button><button type="button" class="btn" data-near>📍 Near me</button><a class="btn" href="/map/">World map</a></div>
       <div data-chips></div><div data-nearlist></div></div>
   </section>
   <div id="app" aria-live="polite"><p class="muted">Calculating tides…</p></div>

@@ -19,7 +19,9 @@ Live: https://tidepilot.sujikumar.com
 | `/learn/` | How tides work, with interactive harmonic synthesis, nodal cycle and rule of twelfths |
 | `/guide/` | Data sources, methods, validation against NOAA, references |
 
-Neer, the question box (press `/`), answers plain questions such as "high tide Mumbai tomorrow" in the browser.
+Neer, the tide assistant (button at bottom right, or `?`), is a chat panel that answers plain questions such as "high tide Dahej tomorrow" or "live Chennai" in the browser, with a small chart and follow-ups ("and Friday?"). `/` opens station search.
+
+The India page (`/india/`) shows Dahej now, the live IOC gauges against the prediction, and how accurate each Indian station is.
 
 ## Data
 
@@ -30,7 +32,9 @@ Neer, the question box (press `/`), answers plain questions such as "high tide M
 - `public/data/land.json` — Natural Earth land via world-atlas
 - `src/generated/*`
 
-Only stations whose licence allows commercial use are kept: public domain, MIT and CC BY 4.0. TidePilot v1's nine estimated Indian ports come from `src/data/legacy-india.json` and are flagged unverified.
+Only stations whose licence allows commercial use are kept: public domain, MIT and CC BY 4.0. Dahej, Mundra, Mormugao and Chennai use constants fitted by TidePilot (`src/lib/fit.ts`) and stored in `src/data/india-fitted.json`: Dahej and Mundra to the ports' 2026 tide tables, Mormugao and Chennai to 30 days of IOC gauge data. The remaining six TidePilot v1 estimated ports come from `src/data/legacy-india.json` and are flagged unverified.
+
+`functions/api/gauge.js` is a Cloudflare Pages Function that relays the last two days of six Indian IOC gauges with a five-minute cache.
 
 Predictions use `@neaps/tide-predictor`, with Schureman nodal corrections for NOAA stations and IHO for the rest. Sun and Moon use `suncalc`.
 

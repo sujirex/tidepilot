@@ -8,8 +8,9 @@ import { loadRec, settings, countryName } from '../data';
 import { h as fh, hz, hu, kn, time, dateS, dateL, wk, dayNum, zoneOf, offLabel, dayStart, ymd, fromYmd, dur, FT } from '../fmtt';
 import { esc } from '../../lib/fmt';
 import { $, download, slug as slugify, toast } from '../ui';
+import { loadLive, livePanel } from '../live';
 
-interface View { rec: Rec; ref: Rec; p: Predictor; days: number; start: Date | null }
+export interface View { rec: Rec; ref: Rec; p: Predictor; days: number; start: Date | null }
 const PHASE_SYM: Record<string, string> = { new: '● New', first: '◐ First quarter', full: '○ Full', last: '◑ Last quarter' };
 
 function controls(v: View, tz: string) {
@@ -52,7 +53,7 @@ function curArrow(v: number, rec: Rec) {
   return `<svg viewBox="0 0 120 120" class="gauge" role="img" aria-label="Current toward ${dir} degrees"><circle cx="60" cy="60" r="48" class="gtank" />${['N', 'E', 'S', 'W'].map((c, i) => `<text x="${60 + Math.sin((i * Math.PI) / 2) * 38}" y="${64 - Math.cos((i * Math.PI) / 2) * 38}" class="tick mid">${c}</text>`).join('')}<g transform="rotate(${dir} 60 60)"><path d="M60,22 L70,52 L63,50 L63,96 L57,96 L57,50 L50,52 Z" class="carr ${v >= 0 ? 'fl' : 'eb'}" /></g></svg>`;
 }
 
-function chartFor(v: View, tz: string, start: Date, days: number, W = 980) {
+export function chartFor(v: View, tz: string, start: Date, days: number, W = 980) {
   const { rec, p } = v, end = new Date(start.getTime() + days * 86400e3);
   const pts = p.series(start, end, days > 3 ? 12 : 6), ex = p.extremes(start, end);
   const conv = rec.k === 't' && settings.units === 'ft' ? FT : 1;
@@ -103,6 +104,14 @@ function rangeStrip(v: View, tz: string, start: Date) {
   return `<svg viewBox="0 0 ${W} ${H}" class="chart dia" role="img" aria-label="Daily tidal range for 30 days, showing springs and neaps">${out.join('')}</svg>`;
 }
 
+/** how good are this station's constants: shown for stations whose constants TidePilot fitted */
+function fitPanel(rec: Rec) {
+  if (rec.unv) return `<div class="card acc warn"><h2>Accuracy: unverified estimate</h2><p>These constants come from TidePilot v1 and their source is not documented. Where such estimates could be checked against real data they were off by up to 2½ hours. Treat the times as indicative only and use the official Indian Tide Tables for any decision.</p></div>`;
+  const f = rec.fit; if (!f) return '';
+  if (f.method === 'gauge-30d') return `<div class="card acc"><h2>Accuracy: fitted to the live gauge</h2><p>Constants fitted by TidePilot to ${f.n.toLocaleString('en-US')} readings (${esc(f.period)}) of the IOC gauge <b>${esc(f.code ?? '')}</b>. Fitted on the first half and tested on the second, the prediction matched the gauge to <b>${((f.validation.cvRms ?? 0) * 100).toFixed(0)} cm RMS</b>. A month of data does not capture seasonal sea level changes; expect larger errors in other seasons.</p></div>`;
+  return `<div class="card acc good"><h2>Accuracy: calibrated to the port's tide table</h2><p>Constants fitted by TidePilot to the ${f.method === 'table-hourly' ? `${f.n.toLocaleString('en-US')} hourly heights` : `${f.n.toLocaleString('en-US')} high and low waters`} of the ${esc(f.period)} port tide table. Against that table's high and low waters, TidePilot is within <b>${f.validation.tRms} min RMS</b> (worst ${f.validation.tMax} min) and <b>${((f.validation.hRms ?? 0) * 100).toFixed(0)} cm RMS</b> (worst ${((f.validation.hMax ?? 0) * 100).toFixed(0)} cm)${f.validation.n ? ` over ${f.validation.n} tides` : ''}. Predictions for other years use the same constants with that year's astronomy.</p></div>`;
+}
+
 function ics(v: View, days = 30) {
   const { rec, p } = v, a = new Date(), b = new Date(a.getTime() + days * 86400e3), ex = p.extremes(a, b);
   const z = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -122,7 +131,7 @@ export async function renderStation(root: HTMLElement, slugName: string, shardHi
   const draw = () => {
     const tz = zoneOf(rec.tz), start = v.start ?? dayStart(tz);
     const W = Math.min(980, Math.max(560, root.clientWidth));
-    root.innerHTML = `${controls(v, tz)}${nowPanel(v, tz)}
+    root.innerHTML = `${controls(v, tz)}${nowPanel(v, tz)}${rec.gauge ? '<div data-live><div class="card live"><h2><span class="pulse" aria-hidden="true"></span>Live gauge</h2><p class="muted">Loading the last two days of readings…</p></div></div>' : ''}${fitPanel(rec)}
       <div class="card"><h2>${rec.k === 'c' ? 'Current' : 'Tide'} curve <small>${esc(dateL(start, tz))}${v.days > 1 ? ` + ${v.days - 1} days` : ''} · times ${esc(offLabel(tz, start))}${rec.k === 't' ? ` · heights above ${esc((rec.ty === 's' ? ref.cd : rec.cd) ?? 'datum')}` : ' · knots, + flood / − ebb'}</small></h2>
         <div class="scroll-x" data-label="Tide curve"><div class="chartw">${chartFor(v, tz, start, v.days, W)}</div></div>
         <p class="legend-row"><span><i class="lg-night"></i>night</span><span><i class="lg-now"></i>now</span><span>● high · ● low water${rec.k === 't' ? ' · dashed lines: datums' : ''}</span></p></div>
@@ -137,14 +146,21 @@ export async function renderStation(root: HTMLElement, slugName: string, shardHi
     if (sp && !sp.childElementCount) sp.innerHTML = spectrum(ref.hc ?? [], rec.k === 'c' ? 'kn' : 'm');
     if (ph && !ph.childElementCount) ph.innerHTML = phasors(ref.hc ?? []);
   };
-  draw();
-  const tick = window.setInterval(() => { if (document.visibilityState === 'visible' && !root.querySelector(':focus')) draw(); }, 60e3);
+  let live: Awaited<ReturnType<typeof loadLive>> | null = null, liveErr = '';
+  const paintLive = () => { const el = root.querySelector('[data-live]'); if (el) el.innerHTML = live ? livePanel(rec, live) : liveErr ? `<div class="card live"><h2>Live gauge</h2><p class="muted">${esc(liveErr)}</p></div>` : el.innerHTML; };
+  const fetchLive = async () => { if (!rec.gauge) return; try { live = await loadLive(rec, v.p); liveErr = ''; } catch (e) { liveErr = (e as Error).message; } paintLive(); };
+  const draw0 = draw;
+  const drawAll = () => { draw0(); paintLive(); };
+  drawAll(); fetchLive();
+  const liveTick = window.setInterval(() => { if (document.visibilityState === 'visible') fetchLive(); }, 5 * 60e3);
+  addEventListener('beforeunload', () => clearInterval(liveTick));
+  const tick = window.setInterval(() => { if (document.visibilityState === 'visible' && !root.querySelector(':focus')) drawAll(); }, 60e3);
   root.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b) return;
-    if (b.dataset.days) { v.days = +b.dataset.days; draw(); }
-    if (b.dataset.units) { settings.units = b.dataset.units as 'm' | 'ft'; draw(); }
-    if (b.dataset.clock) { settings.clock = b.dataset.clock as '24h' | '12h'; draw(); }
-    if (b.matches('[data-today]')) { v.start = null; draw(); }
+    if (b.dataset.days) { v.days = +b.dataset.days; drawAll(); }
+    if (b.dataset.units) { settings.units = b.dataset.units as 'm' | 'ft'; drawAll(); }
+    if (b.dataset.clock) { settings.clock = b.dataset.clock as '24h' | '12h'; drawAll(); }
+    if (b.matches('[data-today]')) { v.start = null; drawAll(); }
     if (b.matches('[data-ics]')) download(`tides-${slugify(rec.n)}.ics`, ics(v), 'text/calendar');
     if (b.matches('[data-csv]')) {
       const a = new Date(), ex = v.p.extremes(a, new Date(a.getTime() + 30 * 86400e3)), tz = zoneOf(rec.tz);
@@ -153,8 +169,8 @@ export async function renderStation(root: HTMLElement, slugName: string, shardHi
   });
   root.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.matches('[data-zone]')) { settings.zone = t.value as 'station'; draw(); }
-    if (t.matches('[data-date]') && t.value) { v.start = fromYmd(zoneOf(rec.tz), t.value); draw(); }
+    if (t.matches('[data-zone]')) { settings.zone = t.value as 'station'; drawAll(); }
+    if (t.matches('[data-date]') && t.value) { v.start = fromYmd(zoneOf(rec.tz), t.value); drawAll(); }
   });
   addEventListener('beforeunload', () => clearInterval(tick));
   return { rec, ref };
